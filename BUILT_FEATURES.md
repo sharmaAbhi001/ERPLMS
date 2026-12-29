@@ -1,6 +1,6 @@
 # ERPLMS — Features Already Built
 
-**Based on:** a scan of the code (`backend/src`, `backend/prisma/schema.prisma`, `frontend/src`) on 27 December 2026, compared against `ERPLMS_Master_PRD_v2.md`.
+**Based on:** a scan of the code (`backend/src`, `backend/prisma/schema.prisma`, `frontend/src`) on 27 December 2026, compared against `ERPLMS_Master_PRD_v2.md`. Later work is in `CHANGES.md`; the current picture of the whole application is in `APPLICATION.md`.
 **Companion file:** `REMAINING_FEATURES.md` lists what the PRD asks for that is not built yet.
 
 > `PRODUCT.md` is out of date. It doesn't mention billing, entitlements, LMS, AI, operations, imports, notices or the portals, which all exist in code.
@@ -50,7 +50,7 @@ Legend: **Full** = backend API + frontend screen · **API** = backend only, no s
 | Assign plan to organization, school module overrides, bootstrap catalog | Full |
 | Platform dashboard | Full (`GET /dashboard/platform`) |
 | All-users list | Full |
-| Audit log viewer (latest 100 entries) | Full |
+| Activity record with filters and paging | Full |
 
 ---
 
@@ -58,7 +58,7 @@ Legend: **Full** = backend API + frontend screen · **API** = backend only, no s
 
 | Feature | Status |
 |---|---|
-| Organization dashboard (`OrgDashboardPage`, `GET /dashboard/org`) | Full |
+| Overview, Schools, Fees, Attendance, Exams, Staff, Roles, Plan and Activity pages (`GET /org-reports/*`) | Full |
 | School cards with student / teacher / session counts | Full |
 | Add school, edit school | Full |
 | Academic years: create, change status, open session | Full |
@@ -66,7 +66,7 @@ Legend: **Full** = backend API + frontend screen · **API** = backend only, no s
 | Users page with stats | Full |
 | Permission matrices: org roles, school default roles, per-school roles | Full |
 | Plan page (shows the organization's plan and modules) | Full (`OrgPlanPage`) |
-| The organization's own billing invoices | API (`GET /billing/org/mine`) |
+| The organization's own billing invoices, with Pay and Print | Full (`OrgPlanPage`) |
 
 ---
 
@@ -121,12 +121,12 @@ Legend: **Full** = backend API + frontend screen · **API** = backend only, no s
 | Refresh tokens stored hashed, rotated on every refresh, reuse revokes the token family | Full |
 | httpOnly refresh cookie, `secure` in production | Full |
 | Optional Redis session cache with Postgres fallback | Full |
-| Session / device list and revoke (`GET/DELETE /auth/sessions`) | API |
+| Session / device list and sign out (`GET/DELETE /auth/sessions`) | Full (`DevicesDialog`) |
 | Rate limiting on login, refresh, forgot-password, OTP verify, public billing | Full |
 | Brute-force protection (`LoginAttempt`, failed-login counting) | Full |
 | Forgot password with emailed OTP | Full |
 | Zod validation, Helmet, CORS | Full |
-| Audit log table + viewer | Partial |
+| Audit log table + viewer | Full for money, people, roles and sign-in; mark changes are not logged yet |
 | Every API requires login, except login/reset, public branding and public payment link | Full |
 
 ---
@@ -193,8 +193,9 @@ Legend: **Full** = backend API + frontend screen · **API** = backend only, no s
 | Receipts (printable, school-level receipt format setting) | Full |
 | Payment board and payment history | Full |
 | Student / parent "My fees" | Full |
-| Concessions (`FeeConcession`) | API |
-| Refunds (`FeeRefund`) | API |
+| Concessions (`FeeConcession`) | Full (`FeePaymentPage`) |
+| Refunds (`FeeRefund`) | Full (`FeePaymentPage`) |
+| Overdue families and one-button app reminders | Full (Fee reports, Overdue) |
 | Fee reports: summary, payments, **aging** | Full (`FeeReportsPage`) |
 | Assign fee plan to existing students (backfill) | Full |
 | Legacy categories / structures / invoices | Full |
@@ -233,6 +234,7 @@ Legend: **Full** = backend API + frontend screen · **API** = backend only, no s
 |---|---|
 | Notices (create, list) | Full (`NoticesPage`) |
 | In-app notification inbox with read status (`AppNotification`) | Full |
+| Automatic messages: absence, payment, overdue fee, results, leave | Full (in the app only) |
 | Email (for password-reset OTP) | Full |
 
 ---
@@ -251,7 +253,7 @@ Legend: **Full** = backend API + frontend screen · **API** = backend only, no s
 
 | Feature | Status |
 |---|---|
-| Domain events table (`DomainEvent`) + `emitDomainEvent` helper | Partial: emitted on admission, imports, notices only |
+| Domain events table (`DomainEvent`) + `emitDomainEvent` helper | Partial: admission, imports, notices, attendance, results, payments, reminders and leave |
 | School dashboard (`GET /dashboard/school`) | Full |
 | Analytics endpoint (`GET /dashboard/analytics`: enrollments, classes, fee dues, attendance) | Full (`IntelligencePages`) |
 | AI assistant `POST /ai/ask` with principal / teacher / parent / student agents | Partial |

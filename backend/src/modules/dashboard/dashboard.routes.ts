@@ -5,6 +5,7 @@ import {
   authenticate,
   requireAnyPermission,
   requirePermission,
+  requireModule,
   requireSuperAdmin,
   sendSuccess,
 } from "../../common";
@@ -423,6 +424,7 @@ router.get(
   "/analytics",
   authenticate,
   requirePermission("school.analytics.read"),
+  requireModule("ANALYTICS"),
   asyncHandler(c.analytics),
 );
 

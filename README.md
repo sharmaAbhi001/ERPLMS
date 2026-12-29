@@ -2,6 +2,10 @@
 
 Monorepo for the multi-tenant ERPLMS school platform.
 
+- [APPLICATION.md](APPLICATION.md): the whole application, portal by portal and module by module
+- [CHANGES.md](CHANGES.md): what was changed, for which feature
+- [REMAINING_FEATURES.md](REMAINING_FEATURES.md): what the PRD still asks for
+
 ## Hierarchy
 
 ```text

@@ -1,6 +1,6 @@
 # ERPLMS — Features Remaining (from the Master PRD v2)
 
-**Based on:** a scan of the code on 27 December 2026, compared against `ERPLMS_Master_PRD_v2.md`.
+**Based on:** a scan of the code on 27 December 2026, compared against `ERPLMS_Master_PRD_v2.md`. Updated on 29 December 2026: ticked items are built (details in `CHANGES.md`).
 **Companion file:** `BUILT_FEATURES.md` lists what already exists.
 
 Each item gives the PRD section and what is missing. **Partial** means part of it exists; the note says which part is still to do.
@@ -15,7 +15,8 @@ Each item gives the PRD section and what is missing. **Partial** means part of i
 - [ ] **Feature overrides per school** (`FeatureOverrides`). Only module overrides exist.
 - [ ] **Organization-controlled module availability per school "where permitted"** (PRD §6). Overrides are Super Admin only.
 - [ ] **Usage limits per plan.** The AI request limit is hard-coded to 5,000 instead of coming from the plan. There are no storage or user limits.
-- [ ] **Module checks for ANALYTICS, PARENT_PORTAL and STUDENT_PORTAL.** These are in the catalog but no route checks them.
+- [x] **Module check for ANALYTICS** on the API.
+- [ ] **Module checks for PARENT_PORTAL and STUDENT_PORTAL on the API.** The portals lock their home page by plan, but the API does not refuse the calls.
 - [ ] **Upgrade prompt for locked modules** (PRD §15), if commercially wanted.
 
 ### Security (PRD §38)
@@ -23,14 +24,15 @@ Each item gives the PRD section and what is missing. **Partial** means part of i
 - [ ] **Suspicious-login detection** (new device, new location, unusual time).
 - [ ] **Security event log** (failed logins, lockouts, token reuse, role changes) with a viewer.
 - [ ] **Approval for sensitive financial actions** (refunds, concessions, invoice voids).
-- [ ] **Session / device management screen.** The API exists (`/auth/sessions`), but no screen was found.
+- [x] **Session / device management screen** (account menu, "Signed-in devices"). It shows times only; device names need a new column.
 - [ ] **Require a strong Super Admin password in production.** The config falls back to `SuperAdmin@123`.
-- [ ] **Limit permission codes by role level.** The permission matrix accepts any code, so a school role can be given `org.*` or `platform.*` codes.
+- [x] **Limit permission codes by role level.** School roles take only `school.*` codes; no organization role takes `platform.*`.
 
 ### Audit (PRD §39 Phase 1)
 - [ ] Log every Super Admin action (plan changes, invoice voids, suspensions, overrides).
-- [ ] Log sensitive school actions (payments, refunds, concessions, mark changes, promotions).
-- [ ] Audit viewer with filters and paging. Today it shows the latest 100 entries only.
+- [x] Log payments, refunds, concessions, paid invoices and leave decisions.
+- [ ] Log mark changes and promotions.
+- [x] Audit viewer with filters and paging, for the Super Admin and for owners (`/org/activity`).
 
 ---
 
@@ -53,7 +55,7 @@ Each item gives the PRD section and what is missing. **Partial** means part of i
 ### Attendance (PRD §16.5)
 - [ ] **Subject-wise / period-wise attendance.** Only daily attendance per section exists.
 - [ ] **Attendance trends.** The `AttendanceSummary` table exists but isn't filled.
-- [ ] **Absence alerts** to parents.
+- [x] **Absence alerts** to parents, in the app. SMS and WhatsApp still need a provider.
 
 ### Fees (PRD §17)
 - [ ] **Scholarships**
@@ -62,9 +64,9 @@ Each item gives the PRD section and what is missing. **Partial** means part of i
 - [ ] **Late fees** (automatic penalty after the due date)
 - [ ] **Payment links for school fees** (links exist only for SaaS billing)
 - [ ] **UPI / payment gateway** for fees, and **finishing Razorpay** for SaaS billing (it is a stub today)
-- [ ] **Automated fee reminders**
+- [x] **Fee reminders** in the app, sent by the accountant with one button. Sending them on a schedule is still to do.
 - [ ] **Collection analytics and financial forecasting**
-- [ ] **Screens for concessions and refunds** (API only today)
+- [x] **Screens for concessions and refunds** (on the fee payment page)
 
 ### Examination (PRD §18)
 - [ ] **Question bank: MCQ and descriptive questions.** The tables exist, but there is no API.
@@ -76,7 +78,8 @@ Each item gives the PRD section and what is missing. **Partial** means part of i
 - [ ] **Notification engine:** domain event → template → channel → delivery.
 - [ ] **Channels:** push, SMS, WhatsApp, and email for school notices. Today there is in-app only, plus email for password reset.
 - [ ] **Message templates.**
-- [ ] **Event-triggered notifications:** fee due, payment received, absence, exam result, assignment due, homework, emergency, admission, leave approval.
+- [x] **Event-triggered notifications:** payment received, overdue fee, absence, exam result, leave request and decision.
+- [ ] **Event-triggered notifications still missing:** assignment due, homework, emergency, admission.
 
 ### Subscription UI and billing (PRD §39 Phase 2)
 - [ ] Self-service upgrade / checkout for organizations.
@@ -115,7 +118,7 @@ Web portals for students and parents exist. Still to do:
 ## Phase 5: Intelligence (PRD §21–22, §26–28, §32)
 
 ### Event platform (§27)
-- [ ] Emit domain events from **every** module. Today only admission, imports and notices emit them. Missing: StudentPromoted, AttendanceMarked, AssignmentSubmitted, QuizCompleted, ExamResultPublished, FeeDueCreated, PaymentReceived, TeacherAssigned, LeaveApproved, CourseCompleted, ParentMessageSent.
+- [ ] Emit domain events from **every** module. Emitted today: admission, imports, notices, attendance, results, payments, fee reminders, leave. Missing: StudentPromoted, AssignmentSubmitted, QuizCompleted, FeeDueCreated, TeacherAssigned, CourseCompleted, ParentMessageSent.
 
 ### Student 360 (§21)
 - [ ] Add **LMS, assignments, behaviour, communication and AI insights** sections. It currently shows attendance, fees, exams, board results, documents and timeline.
@@ -126,11 +129,13 @@ Web portals for students and parents exist. Still to do:
 
 ### Analytics (§28)
 - [ ] **Drill-down:** organization → school → class → section → student.
-- [ ] **Organization analytics:** school comparison, academic trends, LMS adoption, teacher workload, student outcomes.
+- [x] **Organization analytics:** schools compared on fees, attendance, exams and staff.
+- [ ] **Organization analytics still missing:** academic trends, LMS adoption, teacher workload.
 - [ ] **School analytics:** academic performance, teacher workload, LMS engagement (today: counts, fee dues, attendance).
 
 ### Organization intelligence (§32)
-- [ ] Flag schools needing attention, improving schools, and financial, academic, attendance, workload and LMS risks.
+- [x] Flag schools needing attention on fees, attendance and missing marks (owner Overview).
+- [ ] Flag improving schools, workload and LMS risks.
 
 ### Workflow engine (§26)
 - [ ] Configurable trigger → conditions → approval → action → notification.
@@ -161,10 +166,10 @@ Basics exist for all five modules. Still to do:
 | Module | Missing |
 |---|---|
 | Transport | Drivers, stops, GPS tracking, transport fees linked to the fee ledger |
-| Library | Copies (several per title), fines, reservations |
+| Library | Nothing planned. Copies are built; fines and reservations were left out on purpose |
 | Hostel | Beds, hostel attendance, hostel fees linked to the fee ledger |
 | HR | Staff attendance, employee documents, departments |
-| Payroll | Salary structures, deductions, payslips, tax / statutory integrations |
+| Payroll | Nothing planned beyond PF. Salary structures, PF and payslips are built |
 
 ---
 
