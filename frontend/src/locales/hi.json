@@ -46,6 +46,9 @@
     "hostel": "छात्रावास",
     "hr": "एचआर",
     "payroll": "पेरोल",
+    "myLeave": "मेरी छुट्टी",
+    "myPayslips": "मेरी वेतन पर्ची",
+    "myBooks": "मेरी किताबें",
     "portal": "मेरा पोर्टल",
     "portalParent": "अभिभावक पोर्टल",
     "portalStudent": "छात्र पोर्टल",
@@ -58,6 +61,7 @@
       "insights": "अंतर्दृष्टि",
       "operations": "संचालन",
       "portals": "पोर्टल",
+      "mine": "आपके लिए",
       "menu": "मेनू"
     },
     "results": "परिणाम",

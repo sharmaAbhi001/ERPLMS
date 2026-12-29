@@ -20,10 +20,19 @@ export const SCHOOL_DEFAULT_ROLE_CODES = [
   "ACADEMIC_COORDINATOR",
   "TEACHER",
   "ACCOUNTANT",
+  "HR_MANAGER",
+  "RECEPTIONIST",
+  "LIBRARIAN",
   "STAFF",
   "STUDENT",
   "PARENT",
 ] as const;
+
+/**
+ * Added after the first release. A database whose seed is older has no template for
+ * these; creating an organization or school must still work there, just without them.
+ */
+const LATER_ROLE_CODES: readonly string[] = ["HR_MANAGER", "RECEPTIONIST", "LIBRARIAN"];
 
 /** Org roles staff managers may assign (never ORG_OWNER). */
 export const ASSIGNABLE_ORG_STAFF_ROLE_CODES = ["ORG_ADMIN", "ORG_STAFF"] as const;
@@ -33,6 +42,9 @@ export const ASSIGNABLE_SCHOOL_STAFF_ROLE_CODES = [
   "ACADEMIC_COORDINATOR",
   "TEACHER",
   "ACCOUNTANT",
+  "HR_MANAGER",
+  "RECEPTIONIST",
+  "LIBRARIAN",
   "STAFF",
 ] as const;
 
@@ -157,7 +169,7 @@ export async function seedOrganizationRoles(tx: Tx, organizationId: number) {
   const templateByCode = new Map(templates.map((t) => [t.roleCode, t]));
 
   for (const code of allCodes) {
-    if (!templateByCode.has(code)) {
+    if (!templateByCode.has(code) && !LATER_ROLE_CODES.includes(code)) {
       throw new Error(`System template missing: ${code}`);
     }
   }
@@ -218,6 +230,7 @@ export async function seedOrganizationRoles(tx: Tx, organizationId: number) {
   }
 
   for (const code of schoolDefaultCodes) {
+    if (!templateByCode.has(code)) continue;
     await ensureRole(code, true);
   }
 
@@ -280,6 +293,7 @@ export async function seedSchoolRoles(
 
     const source = orgByCode.get(code) ?? templateByCode.get(code);
     if (!source) {
+      if (LATER_ROLE_CODES.includes(code)) continue;
       throw new Error(`No source role for school default: ${code}`);
     }
 

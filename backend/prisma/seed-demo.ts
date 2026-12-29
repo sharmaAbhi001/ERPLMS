@@ -96,8 +96,9 @@ const STAFF: Person[] = [
   { fn: "Neha", ln: "Kapoor", des: "Accountant", email: `accountant@${DOMAIN}`, role: "ACCOUNTANT", basic: 26000, special: 1500 },
   { fn: "Mohit", ln: "Jain", des: "Assistant Accountant", email: `accountant2@${DOMAIN}`, role: "ACCOUNTANT", basic: 20000, special: 1000 },
   { fn: "Suresh", ln: "Yadav", des: "Office Assistant", email: `office@${DOMAIN}`, role: "STAFF", basic: 14000, special: 800 },
-  { fn: "Savita", ln: "Kumari", des: "Librarian", email: `librarian@${DOMAIN}`, role: "STAFF", basic: 18000, special: 1000 },
-  { fn: "Pinky", ln: "Arora", des: "Receptionist", email: `reception@${DOMAIN}`, role: "STAFF", basic: 14000, special: 800 },
+  { fn: "Savita", ln: "Kumari", des: "Librarian", email: `librarian@${DOMAIN}`, role: "LIBRARIAN", basic: 18000, special: 1000 },
+  { fn: "Pinky", ln: "Arora", des: "Receptionist", email: `reception@${DOMAIN}`, role: "RECEPTIONIST", basic: 14000, special: 800 },
+  { fn: "Anita", ln: "Desai", des: "HR Manager", email: `hr@${DOMAIN}`, role: "HR_MANAGER", basic: 30000, special: 2000 },
   { fn: "Harish", ln: "Kumar", des: "Lab Assistant", email: `labassistant@${DOMAIN}`, role: "STAFF", basic: 16000, special: 800 },
   { fn: "Ram", ln: "Lal", des: "Peon", email: `peon@${DOMAIN}`, role: "STAFF", basic: 11000, special: 500 },
   { fn: "Bhola", ln: "Nath", des: "Security Guard", email: `guard@${DOMAIN}`, role: "STAFF", basic: 11000, special: 500 },
@@ -220,7 +221,7 @@ async function main() {
 
   const roleId = async (code: string) => (await prisma.role.findUniqueOrThrow({ where: { scopeKey: schoolScopeKey(SCHOOL, code) } })).id;
   const ROLE: Record<string, number> = {};
-  for (const c of ["SCHOOL_ADMIN", "ACADEMIC_COORDINATOR", "ACCOUNTANT", "STAFF", "TEACHER", "STUDENT", "PARENT"]) ROLE[c] = await roleId(c);
+  for (const c of ["SCHOOL_ADMIN", "ACADEMIC_COORDINATOR", "ACCOUNTANT", "HR_MANAGER", "RECEPTIONIST", "LIBRARIAN", "STAFF", "TEACHER", "STUDENT", "PARENT"]) ROLE[c] = await roleId(c);
   const hash = await hashPassword(PASSWORD);
   const addr = { address: "Civil Lines", city: school.schoolCity || "Gorakhpur", state: school.schoolState || "Uttar Pradesh", zipCode: school.schoolZipCode || "273001", country: "India" };
 
@@ -548,7 +549,7 @@ async function writeDoc(schoolId: number, yearId: number, yearName: string, scho
     "## 2. Administration and office", "", "| Name | Role | Designation | Login | Opens |", "|---|---|---|---|---|");
   for (const s of staff) {
     const roles = s.user.roles.map((r) => r.role.roleCode).join(", ");
-    L.push(`| ${s.firstName} ${s.lastName} | ${roles} | ${s.designation} | ${s.user.emailId} | ${/SCHOOL_ADMIN|COORDINATOR|ACCOUNTANT/.test(roles) ? "admin workspace" : "staff portal `/staff`"} |`);
+    L.push(`| ${s.firstName} ${s.lastName} | ${roles} | ${s.designation} | ${s.user.emailId} | ${/SCHOOL_ADMIN|COORDINATOR|ACCOUNTANT|HR_MANAGER|RECEPTIONIST/.test(roles) ? "admin workspace" : "staff portal `/staff`"} |`);
   }
   L.push("", "## 3. Teachers", "", "Teachers open the staff portal (`/staff`): their timetable, attendance and marks for their own sections, class fees (read-only), payslips and leave.", "", "| Name | Designation | Login | Class teacher of | Teaches |", "|---|---|---|---|---|");
   for (const t of teachers) {

@@ -19,6 +19,7 @@ import {
   LayoutDashboard,
   Library,
   Megaphone,
+  Plane,
   Plus,
   Presentation,
   School,
@@ -60,6 +61,9 @@ const SESSION_PATH_ICONS: Record<string, LucideIcon> = {
   "ops/hostel": Building2,
   "ops/hr": IdCard,
   "ops/payroll": Wallet,
+  "me/leave": Plane,
+  "me/payslips": Wallet,
+  "me/books": BookOpen,
   "portal/parent": House,
   "portal/student": GraduationCap,
 };

@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useAuth } from "@/lib/auth";
 import { apiGet } from "@/lib/api";
 import { MODULE_NAV, navItemForSessionPath, type ModuleNavItem } from "@/lib/modules";
-import { audienceOf, canReachOrg, checkAccess, homePathFor, portalHome, portalOf } from "@/lib/access";
+import { audienceOf, canReachOrg, checkAccess, homePathFor, managesYears, portalHome, portalOf } from "@/lib/access";
 import { PageEmpty } from "@/components/page-empty";
 import { iconForSessionPath } from "@/lib/nav-icons";
 
@@ -103,7 +103,7 @@ export function SessionLayout() {
           "my-fees",
           "notices",
         ]
-      : ["dashboard", "students", "attendance", "fees"];
+      : ["dashboard", "students", "attendance", "fees", "parents", "ops/hr", "ops/payroll", "me/leave"];
     const byPath = new Map<string, ShellNavItem>();
     const index = (items: ShellNavItem[]) => {
       for (const item of items) {
@@ -114,7 +114,8 @@ export function SessionLayout() {
     index(nav);
     return wanted
       .map((path) => byPath.get(`${base}/${path}`))
-      .filter((item): item is ShellNavItem => item != null && !item.locked);
+      .filter((item): item is ShellNavItem => item != null && !item.locked)
+      .slice(0, 4);
   }, [nav, base, isPortalUser, audience]);
 
   // Students, guardians, teachers and staff have their own portal; the workspace is for admins.
@@ -126,12 +127,7 @@ export function SessionLayout() {
     return <Navigate to={`${base}/${homePathFor(user)}`} replace />;
   }
 
-  // The year picker (/org/schools/:id) lists years, which needs academics.read.
-  const canPickYear =
-    !!user &&
-    (user.isSuperAdmin ||
-      user.permissions.includes("org.schools.read") ||
-      user.permissions.includes("school.academics.read"));
+  const canPickYear = managesYears(user);
 
   const orgButton = canReachOrg(user) ? (
     <Button variant="outline" size="sm" onClick={() => navigate("/org")} className="gap-1.5 border-frame-control-border bg-frame-control text-frame-control-text dark:border-frame-control-border dark:bg-frame-control">

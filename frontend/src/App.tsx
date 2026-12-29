@@ -201,6 +201,9 @@ export default function App() {
               <Route path="ops/hostel" element={<HostelPage />} />
               <Route path="ops/hr" element={<HrPage />} />
               <Route path="ops/payroll" element={<PayrollPage />} />
+              <Route path="me/leave" element={<MyLeavePage />} />
+              <Route path="me/payslips" element={<MyPayslipsPage />} />
+              <Route path="me/books" element={<MyLibraryPage />} />
               <Route path="portal/parent" element={<ParentPortalPage />} />
               <Route path="portal/student" element={<StudentPortalPage />} />
             </Route>

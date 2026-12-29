@@ -16,7 +16,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { apiGet } from "@/lib/api";
+import { seesSchoolFigures } from "@/lib/access";
 import { useAuth } from "@/lib/auth";
+import { MyDayPage } from "@/pages/me/MyDayPage";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
 import { PageStack, SectionCard } from "@/components/data-kit";
@@ -48,7 +50,13 @@ function greeting() {
   return "Good evening";
 }
 
+/** School figures for people who run the school or teach; everyone else gets their own day. */
 export function SessionDashboardPage() {
+  const { user } = useAuth();
+  return seesSchoolFigures(user) ? <SchoolDashboard /> : <MyDayPage />;
+}
+
+function SchoolDashboard() {
   const { schoolId, academicYearId } = useOutletContext<SessionCtx>();
   const { t } = useTranslation();
   const { user, hasPermission } = useAuth();
@@ -146,6 +154,8 @@ export function SessionDashboardPage() {
             hint={collectedPct != null ? `${collectedPct}% of fees collected` : "No fees due yet"}
             loading={loading}
           />
+        ) : !can("school.exams.read", "school.exams.read.assigned") ? (
+          <StatCard label="Classes" value={data?.classCount ?? "—"} hint="In this school" loading={loading} />
         ) : (
           <StatCard
             label="Marks to publish"
@@ -162,7 +172,7 @@ export function SessionDashboardPage() {
         />
       </section>
 
-      {data && data.unpublishedResults > 0 ? (
+      {data && data.unpublishedResults > 0 && can("school.exams.read", "school.exams.read.assigned") ? (
         <Link
           to="../results"
           className="group flex items-center gap-4 rounded-xl border border-warning/30 bg-warning-soft px-5 py-4 transition-colors hover:border-warning/60"

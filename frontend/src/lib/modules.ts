@@ -6,7 +6,8 @@ export type NavGroup =
   | "learning"
   | "insights"
   | "operations"
-  | "portals";
+  | "portals"
+  | "mine";
 
 export const NAV_GROUP_ORDER: NavGroup[] = [
   "overview",
@@ -17,6 +18,7 @@ export const NAV_GROUP_ORDER: NavGroup[] = [
   "insights",
   "operations",
   "portals",
+  "mine",
 ];
 
 export type ModuleNavItem = {
@@ -30,6 +32,8 @@ export type ModuleNavItem = {
   group?: NavGroup;
   /** Who the page is for. Defaults to staff only. See lib/access.ts. */
   audience?: Array<"staff" | "parent" | "student">;
+  /** The signed-in person's own records; hidden from accounts that work outside a school. */
+  own?: boolean;
   children?: ModuleNavItem[];
 };
 
@@ -94,6 +98,9 @@ export const MODULE_NAV: ModuleNavItem[] = [
   // hidden for staff, who have the full Fees section instead.
   { code: "FEES", labelKey: "nav.myFees", path: "my-fees", permission: "school.fees.read.own", group: "portals", audience: FAMILY },
   { code: "EXAMS", labelKey: "nav.myResults", path: "my-results", permission: "school.exams.read.own", group: "portals", audience: FAMILY },
+  { code: "HR", labelKey: "nav.myLeave", path: "me/leave", group: "mine", own: true },
+  { code: "PAYROLL", labelKey: "nav.myPayslips", path: "me/payslips", group: "mine", own: true },
+  { code: "LIBRARY", labelKey: "nav.myBooks", path: "me/books", group: "mine", own: true },
 ];
 
 /** Routes that exist but are not in the sidebar; they inherit their parent's gates. */

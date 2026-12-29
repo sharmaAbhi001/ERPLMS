@@ -46,6 +46,9 @@
     "hostel": "Hostel",
     "hr": "HR",
     "payroll": "Payroll",
+    "myLeave": "My leave",
+    "myPayslips": "My payslips",
+    "myBooks": "My books",
     "portal": "My portal",
     "portalParent": "Parent portal",
     "portalStudent": "Student portal",
@@ -58,6 +61,7 @@
       "insights": "Insights",
       "operations": "Operations",
       "portals": "Portals",
+      "mine": "For you",
       "menu": "Menu"
     },
     "results": "Results",

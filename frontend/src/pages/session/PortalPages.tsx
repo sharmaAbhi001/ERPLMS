@@ -7,7 +7,6 @@ import {
   ChevronRight,
   GraduationCap,
   IndianRupee,
-  Landmark,
   Megaphone,
   Receipt,
   Wallet,
@@ -102,31 +101,8 @@ function duesTotals(dues: Due[]) {
   return { due, paid, outstanding: Math.max(0, due - paid) };
 }
 
-type TileTone = "primary" | "success" | "warning" | "info";
-
-const TILE_TONE: Record<TileTone, string> = {
-  primary: "bg-primary/10 text-primary",
-  success: "bg-success-soft text-success-foreground",
-  warning: "bg-warning-soft text-warning-foreground",
-  info: "bg-info-soft text-info-foreground",
-};
-
 /** Compact metric tile; the portal's whole first screen is built from these. */
-function PortalTile({
-  icon: Icon,
-  label,
-  value,
-  hint,
-  to,
-  tone = "primary",
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: ReactNode;
-  hint?: string;
-  to?: string;
-  tone?: TileTone;
-}) {
+function PortalTile({ label, value, hint, to }: { label: string; value: ReactNode; hint?: string; to?: string }) {
   const body = (
     <>
       <div className="min-w-0 flex-1">
@@ -310,17 +286,15 @@ export function ParentPortalPage() {
       />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <PortalTile icon={GraduationCap} label="Children" value={children.length} tone="primary" />
+        <PortalTile label="Children" value={children.length} />
         <PortalTile
-          icon={Wallet}
           label="Outstanding"
           value={`₹${money(totals.outstanding)}`}
           hint={totals.outstanding > 0 ? "Payment pending" : "All clear"}
-          tone={totals.outstanding > 0 ? "warning" : "success"}
           to="../my-fees"
         />
-        <PortalTile icon={Award} label="Terms published" value={childSummaries.reduce((sum, s) => sum + s.termCount, 0)} to="../my-results" tone="info" />
-        <PortalTile icon={Landmark} label="Board results" value={boardResults.length} to="../my-results" tone="primary" />
+        <PortalTile label="Terms published" value={childSummaries.reduce((sum, s) => sum + s.termCount, 0)} to="../my-results" />
+        <PortalTile label="Board results" value={boardResults.length} to="../my-results" />
       </div>
 
       <section className="space-y-3">
@@ -509,15 +483,12 @@ export function StudentPortalPage() {
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <PortalTile
-          icon={Award}
           label="Latest term"
           value={latestTerm ? `${Math.round(latestTerm.percentage)}%` : "—"}
           hint={latestTerm?.termName}
           to="../my-results"
-          tone="info"
         />
         <PortalTile
-          icon={Landmark}
           label="Board result"
           value={
             latestBoard
@@ -526,22 +497,17 @@ export function StudentPortalPage() {
           }
           hint={latestBoard ? latestBoard.boardName : "None on record"}
           to="../my-results"
-          tone="primary"
         />
         <PortalTile
-          icon={Wallet}
           label="Outstanding"
           value={`₹${money(totals.outstanding)}`}
           hint={totals.outstanding > 0 ? "Payment pending" : "All clear"}
-          tone={totals.outstanding > 0 ? "warning" : "success"}
           to="../my-fees"
         />
         <PortalTile
-          icon={CalendarDays}
           label="Periods today"
           value={periodsToday}
           to="../timetable"
-          tone="info"
         />
       </div>
 

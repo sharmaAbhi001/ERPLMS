@@ -9,7 +9,7 @@ import {
 } from "react";
 import { apiGet, apiPost, getAccessToken, setAccessToken, setAuthFailureHandler, silentRefresh } from "@/lib/api";
 import { useThemeStore, type ThemePreference } from "@/stores/theme-store";
-import { portalHome, portalOf } from "@/lib/access";
+import { managesYears, portalHome, portalOf } from "@/lib/access";
 
 export type AccessLevel = "PLATFORM" | "ORGANIZATION" | "SCHOOL" | "SESSION";
 
@@ -165,12 +165,8 @@ export function redirectPathForUser(user: AuthUser): string {
   const portal = portalOf(user);
   if (portal) return portalHome(portal);
   if (user.accessLevel === "SCHOOL" && user.schoolId) {
-    // The year picker needs academics.read; without it (e.g. an accountant) go
-    // straight into the school's current year instead.
-    const canPickYear =
-      user.permissions.includes("org.schools.read") ||
-      user.permissions.includes("school.academics.read");
-    return canPickYear ? `/org/schools/${user.schoolId}` : `/s/${user.schoolId}`;
+    // An accountant or receptionist has no years to manage: open the current one.
+    return managesYears(user) ? `/org/schools/${user.schoolId}` : `/s/${user.schoolId}`;
   }
   if (user.accessLevel === "SESSION" && user.schoolId && user.academicYearId) {
     return `/s/${user.schoolId}/a/${user.academicYearId}/dashboard`;

@@ -42,13 +42,13 @@ export function managesAllSchools(user: AuthUser | null): boolean {
 }
 
 /** Roles that run the school from the admin workspace (/s/:id/a/:y) rather than a portal. */
-const WORKSPACE_ROLES = ["ORG_OWNER", "ORG_ADMIN", "ORG_STAFF", "SCHOOL_ADMIN", "ACADEMIC_COORDINATOR", "ACCOUNTANT"];
+const WORKSPACE_ROLES = ["ORG_OWNER", "ORG_ADMIN", "ORG_STAFF", "SCHOOL_ADMIN", "ACADEMIC_COORDINATOR", "ACCOUNTANT", "HR_MANAGER", "RECEPTIONIST"];
 
 export type Portal = "student" | "parent" | "staff";
 
 /**
  * Which personal portal an account lives in, or null for workspace/admin accounts.
- * Students -> /student, guardians -> /parent, teachers and non-teaching staff -> /staff.
+ * Students -> /student, guardians -> /parent, teachers, librarians and other staff -> /staff.
  * Anyone who also holds an admin role keeps the full workspace instead.
  */
 export function portalOf(user: AuthUser | null): Portal | null {
@@ -58,7 +58,7 @@ export function portalOf(user: AuthUser | null): Portal | null {
   const roles = user.roleCodes;
   if (roles.some((r) => WORKSPACE_ROLES.includes(r))) return null;
   if (user.membershipType === "OWNER") return null;
-  if (roles.includes("TEACHER") || roles.includes("STAFF")) return "staff";
+  if (["TEACHER", "LIBRARIAN", "STAFF"].some((r) => roles.includes(r))) return "staff";
   return null;
 }
 
@@ -82,6 +82,21 @@ export function isAssignedOnly(user: AuthUser | null, area: "students" | "attend
   return !wide && (p.includes(`school.${area}.read.assigned`) || p.includes(`school.${area}.manage.assigned`));
 }
 
+/** True when choosing or managing academic years is this person's job; others open the current year. */
+export function managesYears(user: AuthUser | null): boolean {
+  if (!user) return false;
+  return user.isSuperAdmin || ["org.schools.read", "school.academics.manage"].some((c) => user.permissions.includes(c));
+}
+
+/** True when the user may see school figures (`/dashboard/school`). Others get their own day. */
+export function seesSchoolFigures(user: AuthUser | null): boolean {
+  if (!user) return false;
+  if (user.isSuperAdmin) return true;
+  return ["school.academics.read", "school.students.read.assigned", "school.fees.manage", "org.schools.read"].some((c) =>
+    user.permissions.includes(c),
+  );
+}
+
 export type AccessResult = "ok" | "locked" | "denied";
 
 /**
@@ -90,13 +105,15 @@ export type AccessResult = "ok" | "locked" | "denied";
  * sidebar does not flash; the API still blocks).
  */
 export function checkAccess(
-  item: Pick<ModuleNavItem, "code" | "permission" | "audience">,
+  item: Pick<ModuleNavItem, "code" | "permission" | "audience" | "own">,
   user: AuthUser | null,
   modules: string[] | null,
 ): AccessResult {
   if (!user) return "denied";
   const audiences = item.audience ?? ["staff"];
   if (!user.isSuperAdmin && !audiences.includes(audienceOf(user))) return "denied";
+  // My leave, my payslips: only for people who work in a school.
+  if (item.own && (user.isSuperAdmin || !user.schoolId)) return "denied";
   if (item.permission && !user.isSuperAdmin) {
     const anyOf = Array.isArray(item.permission) ? item.permission : [item.permission];
     if (!anyOf.some((code) => user.permissions.includes(code))) return "denied";

@@ -23,7 +23,7 @@ const staffSchema = z.object({
   phoneNumber: z.string().min(1),
   designation: z.string().min(1),
   roleCode: z
-    .enum(["STAFF", "ACCOUNTANT", "ACADEMIC_COORDINATOR", "SCHOOL_ADMIN"])
+    .enum(["STAFF", "ACCOUNTANT", "HR_MANAGER", "RECEPTIONIST", "LIBRARIAN", "ACADEMIC_COORDINATOR", "SCHOOL_ADMIN"])
     .default("STAFF"),
   address: z.string().default(""),
   city: z.string().default(""),
@@ -58,7 +58,7 @@ class StaffController {
       where: { scopeKey: schoolScopeKey(body.schoolId, body.roleCode) },
     });
     if (!role) {
-      throw new AppError(`${body.roleCode} school role missing`, 500);
+      throw new AppError("This school does not have that role yet. Ask your administrator to add it.", 409);
     }
     const passwordHash = await hashPassword(body.password);
 

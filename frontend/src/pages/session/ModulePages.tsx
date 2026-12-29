@@ -686,7 +686,7 @@ const EMPTY_TEACHER_FORM: PersonForm = {
   country: "",
 };
 
-const STAFF_ROLE_CODES = ["STAFF", "ACCOUNTANT", "ACADEMIC_COORDINATOR", "SCHOOL_ADMIN"] as const;
+const STAFF_ROLE_CODES = ["STAFF", "ACCOUNTANT", "HR_MANAGER", "RECEPTIONIST", "LIBRARIAN", "ACADEMIC_COORDINATOR", "SCHOOL_ADMIN"] as const;
 type StaffRoleCode = (typeof STAFF_ROLE_CODES)[number];
 
 const EMPTY_STAFF_FORM: PersonForm & { roleCode: StaffRoleCode } = {
