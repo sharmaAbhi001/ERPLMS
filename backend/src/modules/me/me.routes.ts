@@ -1,3 +1,4 @@
+import { classAndSection } from "../../common/class-name";
 import type { Request, Response } from "express";
 import { Router } from "express";
 import { z } from "zod";
@@ -83,7 +84,7 @@ class MeController {
         return {
           studentId: sid,
           name: e ? `${e.student.firstName} ${e.student.lastName}` : `Student ${sid}`,
-          className: e ? `${e.class.className} ${e.section.sectionName}` : null,
+          className: e ? classAndSection(e.class.className, e.section.sectionName) : null,
           enrollmentId: e?.academicYearId === academicYearId ? e.id : null,
         };
       });
@@ -178,7 +179,7 @@ class MeController {
         res,
         {
           kind: "section",
-          title: `${enrollment.class.className} ${enrollment.section.sectionName}`,
+          title: classAndSection(enrollment.class.className, enrollment.section.sectionName),
           student: { id: wanted, name: `${enrollment.student.firstName} ${enrollment.student.lastName}` },
           periods,
           days: DAYS,
@@ -225,7 +226,7 @@ class MeController {
             periodId: e.periodId,
             roomNumber: e.roomNumber,
             subject: e.subject,
-            sectionName: `${e.timetable.class.className} ${e.timetable.section.sectionName}`,
+            sectionName: classAndSection(e.timetable.class.className, e.timetable.section.sectionName),
           })),
         },
         "Timetable",
@@ -355,14 +356,20 @@ class MeController {
     const schoolId = schoolOf(req);
     await assertSchoolAccess(req.user!, schoolId);
     const academicYearId = Number(req.query.academicYearId) || req.user!.academicYearId || null;
+    // A notice for one class or section goes only to the families in it. Staff see them all.
+    const own = await resolveOwnStudentIds(req.user!, schoolId);
+    const places = own ? await prisma.studentEnrollment.findMany({ where: { studentId: { in: own }, schoolId, status: "ACTIVE", ...(academicYearId ? { academicYearId } : {}) }, select: { classId: true, sectionId: true } }) : null;
     const data = await prisma.notice.findMany({
       where: {
         schoolId,
         publishedAt: { not: null },
-        ...(academicYearId ? { OR: [{ academicYearId }, { academicYearId: null }] } : {}),
+        AND: [
+          ...(academicYearId ? [{ OR: [{ academicYearId }, { academicYearId: null }] }] : []),
+          ...(places ? [{ OR: [{ classId: null, sectionId: null }, ...places.flatMap((p) => [{ classId: p.classId, sectionId: null }, { sectionId: p.sectionId }])] }] : []),
+        ],
       },
       select: { id: true, title: true, body: true, publishedAt: true, createdAt: true },
-      orderBy: { createdAt: "desc" },
+      orderBy: { publishedAt: "desc" },
       take: 100,
     });
     return sendSuccess(res, data, "Notices");

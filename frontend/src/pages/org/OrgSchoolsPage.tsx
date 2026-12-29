@@ -212,7 +212,7 @@ function Metric({
 }) {
   return (
     <div className="rounded-lg bg-muted/60 px-3 py-2.5">
-      <dt className="flex items-center gap-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+      <dt className="flex items-center gap-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
         <Icon className="size-3" />
         {label}
       </dt>

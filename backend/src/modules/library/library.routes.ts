@@ -1,3 +1,4 @@
+import { classAndSection } from "../../common/class-name";
 import type { Request, Response } from "express";
 import { Router } from "express";
 import { z } from "zod";
@@ -114,7 +115,7 @@ export function presentLoan(l: LoanRow) {
       ? `${person.firstName} ${person.lastName}`
       : (l.borrowerUser?.emailId ?? "—");
   const borrowerDetail = st
-    ? `${st.class.className} ${st.section.sectionName} · Roll ${st.rollNumber}`
+    ? `${classAndSection(st.class.className, st.section.sectionName)} · Roll ${st.rollNumber}`
     : (person?.designation ?? "Staff");
   const now = Date.now();
   return {
@@ -389,7 +390,7 @@ class LibraryController {
         borrowerType: "STUDENT" as const,
         studentEnrollmentId: e.id,
         name: `${e.student.firstName} ${e.student.lastName}`,
-        detail: `${e.class.className} ${e.section.sectionName} · Roll ${e.rollNumber}`,
+        detail: `${classAndSection(e.class.className, e.section.sectionName)} · Roll ${e.rollNumber}`,
       })),
       ...[...teachers, ...staff].map((p) => ({
         borrowerType: "STAFF" as const,

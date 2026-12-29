@@ -34,6 +34,7 @@ type DatePickerProps = {
   id?: string
   name?: string
   "aria-invalid"?: boolean | "true" | "false"
+  "aria-describedby"?: string
 }
 
 function DatePicker({
@@ -46,8 +47,11 @@ function DatePicker({
   id,
   name,
   "aria-invalid": ariaInvalid,
+  "aria-describedby": describedBy,
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false)
+  // The label names the button, so the chosen date is spoken as its description.
+  const valueId = React.useId()
   const selected = parseISODate(value)
   const [month, setMonth] = React.useState<Date>(selected ?? new Date())
 
@@ -68,13 +72,13 @@ function DatePicker({
               variant="outline"
               data-empty={!selected}
               aria-invalid={ariaInvalid}
-              aria-required={required || undefined}
+              aria-describedby={[valueId, describedBy].filter(Boolean).join(" ")}
               className="w-full justify-start text-left font-normal data-[empty=true]:text-muted-foreground"
             />
           }
         >
           <CalendarIcon data-icon="inline-start" />
-          {selected ? format(selected, "dd-MM-yyyy") : <span>{placeholder}</span>}
+          <span id={valueId}>{selected ? format(selected, "dd-MM-yyyy") : placeholder}</span>
         </PopoverTrigger>
         <PopoverContent className="w-auto overflow-hidden p-0" align="start">
           <Calendar

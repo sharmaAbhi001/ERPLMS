@@ -271,7 +271,7 @@ export function OrgDashboardPage() {
 function Metric({ label, value, tone }: { label: string; value: string; tone?: "warning" }) {
   return (
     <div className="rounded-lg bg-muted/60 px-3 py-2">
-      <dt className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">{label}</dt>
+      <dt className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{label}</dt>
       <dd
         className={
           tone === "warning"

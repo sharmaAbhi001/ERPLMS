@@ -61,6 +61,7 @@ import {
 import { roleName } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import { NAV_GROUP_ORDER, type NavGroup } from "@/lib/modules";
+import { SkipLink } from "@/components/route-a11y";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 
 export type ShellNavItem = {
@@ -246,6 +247,7 @@ export function AppShell({
 
   return (
     <SidebarProvider className="h-svh overflow-hidden">
+      <SkipLink />
       <Sidebar collapsible="icon" className="border-sidebar-border">
         <SidebarHeader className="px-3 py-3">
           <div className="flex items-center gap-2.5">
@@ -260,7 +262,7 @@ export function AppShell({
             </div>
           </div>
         </SidebarHeader>
-        <SidebarContent>
+        <SidebarContent role="navigation" aria-label={t("app.primaryNav")}>
           {groups.map((group) => (
             <SidebarGroup key={group.key}>
               <SidebarGroupLabel>
@@ -336,7 +338,7 @@ export function AppShell({
               </TooltipContent>
             </Tooltip>
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="ghost" size="icon" />}>
+              <DropdownMenuTrigger render={<Button variant="ghost" size="icon" />} aria-label={t("app.account")}>
                 <Avatar size="sm">
                   <AvatarFallback>{initials}</AvatarFallback>
                 </Avatar>
@@ -378,7 +380,7 @@ export function AppShell({
             {devicesOpen ? <DevicesDialog onClose={() => setDevicesOpen(false)} /> : null}
           </div>
         </header>
-        <main className="portal-page min-h-0 flex-1 overflow-auto rounded-t-[20px] px-4 py-5 pb-8 md:mr-3 md:mb-3 md:rounded-[20px] md:px-7 md:py-6">
+        <main id="page" tabIndex={0} className="portal-page min-h-0 flex-1 outline-none overflow-auto rounded-t-[20px] px-4 py-5 pb-8 md:mr-3 md:mb-3 md:rounded-[20px] md:px-7 md:py-6">
           <div className="mx-auto w-full max-w-screen-2xl">{children}</div>
         </main>
         <MobileTabBar items={tabs} />

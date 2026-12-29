@@ -2,6 +2,7 @@ import {
   Children,
   cloneElement,
   isValidElement,
+  useId,
   type ReactElement,
   type ReactNode,
 } from "react";
@@ -28,19 +29,26 @@ export function FormField({
   htmlFor?: string;
 }) {
   const invalid = Boolean(error);
+  const autoId = useId();
+  let controlId = htmlFor;
   const control = (() => {
     const only = Children.count(children) === 1 ? Children.only(children) : null;
     if (!isValidElement(only)) return children;
-    const el = only as ReactElement<{ "aria-invalid"?: boolean | "true" | "false" }>;
-    if (el.props["aria-invalid"] != null) return children;
-    return cloneElement(el, { "aria-invalid": invalid || undefined });
+    const el = only as ReactElement<{ id?: string; "aria-invalid"?: boolean | "true" | "false"; "aria-describedby"?: string }>;
+    // Ties the label and the error to the control, so clicking the label works and screen readers say both.
+    controlId = htmlFor ?? el.props.id ?? autoId;
+    return cloneElement(el, {
+      id: el.props.id ?? controlId,
+      "aria-invalid": el.props["aria-invalid"] ?? (invalid || undefined),
+      "aria-describedby": el.props["aria-describedby"] ?? (invalid ? `${autoId}-error` : undefined),
+    });
   })();
 
   return (
     <Field data-invalid={invalid ? true : undefined} className={cn(className)}>
-      <FieldLabel htmlFor={htmlFor}>{label}</FieldLabel>
+      <FieldLabel htmlFor={controlId}>{label}</FieldLabel>
       {control}
-      {error ? <FieldError>{error}</FieldError> : null}
+      {error ? <FieldError id={`${autoId}-error`}>{error}</FieldError> : null}
     </Field>
   );
 }

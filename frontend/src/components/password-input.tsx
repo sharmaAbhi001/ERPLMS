@@ -1,3 +1,4 @@
+import { useSay } from "@/lib/words";
 import { useState } from "react";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 import {
@@ -17,6 +18,7 @@ type PasswordInputProps = Omit<
 
 export function PasswordInput({ className, ...props }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
+  const w = useSay();
 
   return (
     <InputGroup className={cn(className)}>
@@ -30,7 +32,7 @@ export function PasswordInput({ className, ...props }: PasswordInputProps) {
           type="button"
           size="icon-xs"
           variant="ghost"
-          aria-label={visible ? "Hide password" : "Show password"}
+          aria-label={visible ? w("Hide password") : w("Show password")}
           aria-pressed={visible}
           onClick={() => setVisible((v) => !v)}
         >

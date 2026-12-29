@@ -106,10 +106,12 @@ LMS basics exist (courses, modules, lessons, assignments, quizzes, progress). St
 Web portals for students and parents exist. Still to do:
 - [ ] **Native / mobile parent app** (independently licensable).
 - [ ] **Native / mobile student app.**
-- [ ] **Online fee payment by parents.**
+- [x] **Online fee payment by parents.** The school must connect Razorpay first.
 - [ ] **Parent ↔ teacher messaging.**
 - [ ] **Push notifications.**
-- [ ] **LMS progress and assignments in the parent view.**
+- [x] **LMS progress and assignments in the parent view.**
+- [ ] **Report an absence or ask for leave from the parent portal** (needs a new table).
+- [ ] **Hindi for the staff, owner and Super Admin portals** (see `ACCESSIBILITY.md`).
 - [ ] **AI parent assistant and AI learning assistant inside the apps.**
 - [ ] **Dedicated teacher experience** (a teacher home: my classes, my timetable, pending marking).
 

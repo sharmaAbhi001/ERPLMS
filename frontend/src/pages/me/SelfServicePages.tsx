@@ -1,3 +1,4 @@
+import { say, useSay } from "@/lib/words";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
@@ -114,7 +115,7 @@ export function MyPayslipsPage() {
                 <TableBody>
                   {slips.map((s) => (
                     <TableRow key={s.id} className="cursor-pointer" onClick={() => setOpen(s)}>
-                      <TableCell className="font-medium">{s.run ? monthLabel(s.run.periodKey) : "—"}</TableCell>
+                      <TableCell className="font-medium"><button type="button" className="rounded-sm text-left underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{s.run ? monthLabel(s.run.periodKey) : "—"}</button></TableCell>
                       <TableCell className="text-right tabular-nums">{formatINR(s.gross)}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatINR(s.deductions)}</TableCell>
                       <TableCell className="text-right font-semibold tabular-nums">{formatINR(s.net)}</TableCell>
@@ -395,14 +396,15 @@ export type Loan = {
 };
 
 export function loanStatus(l: Loan): { tone: StatusTone; label: string } {
-  if (l.returnedAt) return { tone: l.returnCondition === "LOST" ? "danger" : "muted", label: l.returnCondition === "LOST" ? "Lost" : "Returned" };
-  if (l.overdue) return { tone: "danger", label: `Overdue ${l.overdueDays}d` };
+  if (l.returnedAt) return { tone: l.returnCondition === "LOST" ? "danger" : "muted", label: l.returnCondition === "LOST" ? say("Lost") : say("Returned") };
+  if (l.overdue) return { tone: "danger", label: say(l.overdueDays === 1 ? "{{n}} day late" : "{{n}} days late", { n: l.overdueDays }) };
   const days = Math.ceil((new Date(l.dueAt).getTime() - Date.now()) / 86_400_000);
-  if (days <= 2) return { tone: "warning", label: days <= 0 ? "Due today" : `Due in ${days}d` };
-  return { tone: "success", label: "On loan" };
+  if (days <= 2) return { tone: "warning", label: days <= 0 ? say("Return today") : say("Return in {{n}} days", { n: days }) };
+  return { tone: "success", label: say("On loan") };
 }
 
 export function MyLibraryPage() {
+  const w = useSay();
   const { portal } = useOutletContext<SessionCtx>();
   const [data, setData] = useState<{ loans: Loan[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -419,25 +421,25 @@ export function MyLibraryPage() {
   return (
     <PageStack>
       <PageHeader
-        title={isParent ? "Library books" : "My books"}
-        description={isParent ? "Books your children have borrowed" : "Books you have borrowed from the school library"}
+        title={isParent ? w("Library books") : w("My books")}
+        description={isParent ? w("Books your children have borrowed") : w("Books you have borrowed from the school library")}
         icon={BookOpen}
       />
       {error ? (
-        <PageEmpty icon={BookOpen} title="Could not load your books" description={error} />
+        <PageEmpty icon={BookOpen} title={w("Could not load {{what}}", { what: w("the books") })} description={error} />
       ) : (
         <>
           {!data ? (
             <StatRowSkeleton count={3} />
           ) : (
             <div className="grid gap-4 sm:grid-cols-3">
-              <StatCard label="On loan now" value={active.length} />
+              <StatCard label={w("On loan now")} value={active.length} />
               <StatCard
-                label="Overdue"
+                label={w("Late")}
                 value={active.filter((l) => l.overdue).length}
-                hint="Please return these soon"
+                hint={active.some((l) => l.overdue) ? w("Please return these soon") : w("Nothing is late")}
               />
-              <StatCard label="Borrowed before" value={history.length} />
+              <StatCard label={w("Borrowed before")} value={history.length} />
             </div>
           )}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -463,7 +465,7 @@ export function MyLibraryPage() {
                         </p>
                         {isParent ? <p className="truncate text-xs text-muted-foreground">{l.borrowerName}</p> : null}
                         <div className="mt-2 flex items-center justify-between gap-2">
-                          <span className="text-xs text-muted-foreground">Due {formatDate(l.dueAt)}</span>
+                          <span className="text-xs text-muted-foreground">{w("Return by {{date}}", { date: formatDate(l.dueAt) })}</span>
                           <StatusBadge tone={st.tone}>{st.label}</StatusBadge>
                         </div>
                       </div>
@@ -472,18 +474,18 @@ export function MyLibraryPage() {
                 })}
           </div>
           {data && !active.length ? (
-            <PageEmpty icon={BookOpen} title="No books on loan" description="Visit the library to borrow a book." />
+            <PageEmpty icon={BookOpen} title={w("No books on loan")} description={w("Visit the library to borrow a book.")} />
           ) : null}
           {history.length ? (
-            <TableCard title="History">
+            <TableCard title={w("Returned books")}>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Book</TableHead>
-                    {isParent ? <TableHead>Child</TableHead> : null}
-                    <TableHead>Borrowed</TableHead>
-                    <TableHead>Returned</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead>{w("Book")}</TableHead>
+                    {isParent ? <TableHead>{w("Child")}</TableHead> : null}
+                    <TableHead>{w("Borrowed")}</TableHead>
+                    <TableHead>{w("Returned")}</TableHead>
+                    <TableHead>{w("Status")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

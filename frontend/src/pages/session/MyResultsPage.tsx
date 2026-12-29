@@ -1,3 +1,9 @@
+import { useSay } from "@/lib/words";
+import { classAndSection } from "@/lib/class-name";
+import { useOutletContext } from "react-router-dom";
+import { ChildPicker, useChild } from "@/components/portal/child";
+import { LoadError } from "@/components/portal/portal-kit";
+import type { SessionCtx } from "./session-ctx";
 import { useEffect, useMemo, useState } from "react";
 import {
   Award,
@@ -17,7 +23,6 @@ import { GradeBadge } from "@/components/results/grade-badge";
 import { TermResultCard } from "@/components/results/term-result-card";
 import { BoardResultCard } from "@/components/results/board-result-card";
 import {
-  BOARD_LEVEL_SHORT,
   cgpaFromTerms,
   gradeTone,
   groupResultsByTerm,
@@ -70,19 +75,27 @@ type Subject = {
  * them switch. Term results are rolled up client-side from the flat per-paper rows.
  */
 export function MyResultsPage() {
+  const w = useSay();
   const [data, setData] = useState<PortalHome | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeStudentId, setActiveStudentId] = useState<number | null>(null);
+  const { portal } = useOutletContext<SessionCtx>();
+  const [child, choose] = useChild(portal);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setFailed(false);
     apiGet<PortalHome>("/portal/home")
       .then((d) => {
         if (cancelled) return;
         setData(d);
       })
       .catch(() => {
-        if (!cancelled) setData(null);
+        if (cancelled) return;
+        setData(null);
+        setFailed(true);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -90,7 +103,7 @@ export function MyResultsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   const subjects = useMemo<Subject[]>(() => {
     if (!data) return [];
@@ -102,8 +115,8 @@ export function MyResultsPage() {
           name: `${child.student.firstName} ${child.student.lastName}`.trim(),
           enrollmentIds: child.student.enrollments.map((e) => e.id),
           classLabel: enrollment?.class?.className
-            ? `${enrollment.class.className}${enrollment.section ? ` · ${enrollment.section.sectionName}` : ""}`
-            : "No active class",
+            ? classAndSection(enrollment.class.className, enrollment.section?.sectionName)
+            : "",
           rollNumber: enrollment?.rollNumber,
         };
       });
@@ -115,8 +128,8 @@ export function MyResultsPage() {
           name: `${data.student.firstName} ${data.student.lastName}`.trim(),
           enrollmentIds: data.enrollment ? [data.enrollment.id] : [],
           classLabel: data.enrollment?.class?.className
-            ? `${data.enrollment.class.className}${data.enrollment.section ? ` · ${data.enrollment.section.sectionName}` : ""}`
-            : "No active class",
+            ? classAndSection(data.enrollment.class.className, data.enrollment.section?.sectionName)
+            : "",
           rollNumber: data.enrollment?.rollNumber,
         },
       ];
@@ -124,7 +137,7 @@ export function MyResultsPage() {
     return [];
   }, [data]);
 
-  const active = subjects.find((s) => s.studentId === activeStudentId) ?? subjects[0];
+  const active = subjects.find((s) => s.studentId === child?.studentId) ?? subjects[0];
 
   const terms = useMemo(() => {
     if (!data?.results || !active) return [];
@@ -152,7 +165,7 @@ export function MyResultsPage() {
   if (loading) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader icon={Award} title="Results" description="Term results and board marksheets." />
+        <PageHeader icon={Award} title={w("Results")} description={w("Exam marks and board marksheets.")} />
         <div className="flex items-center gap-5 rounded-xl border border-border bg-card p-5">
           <Skeleton className="size-24 rounded-full" />
           <div className="flex-1 space-y-2">
@@ -168,14 +181,16 @@ export function MyResultsPage() {
     );
   }
 
+  if (failed) return <LoadError what={w("the results")} onRetry={() => setAttempt((n) => n + 1)} />;
+
   if (!active) {
     return (
       <div>
-        <PageHeader icon={Award} title="Results" description="Term results and board marksheets." />
+        <PageHeader icon={Award} title={w("Results")} description={w("Exam marks and board marksheets.")} />
         <PageEmpty
           icon={GraduationCap}
-          title="No student linked to this account"
-          description="Results appear here once the school links a student record to your login."
+          title={w("No student is linked to this login")}
+          description={w("Ask the school office to link your child to your account.")}
         />
       </div>
     );
@@ -185,42 +200,20 @@ export function MyResultsPage() {
     <div className="flex flex-col gap-6 print:gap-3">
       <PageHeader
         icon={Award}
-        title="Results"
-        description="Term-wise school results and board marksheets, as published."
+        title={w("Results")}
+        description={w("Exam marks and board marksheets.")}
         actions={
           terms.length || boardResults.length ? (
             <Button variant="outline" onClick={() => window.print()} className="print:hidden">
               <Printer />
-              <span className="hidden sm:inline">Print report card</span>
-              <span className="sm:hidden">Print</span>
+              <span className="hidden sm:inline">{w("Print report card")}</span>
+              <span className="sm:hidden">{w("Print")}</span>
             </Button>
           ) : null
         }
       />
 
-      {subjects.length > 1 ? (
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 print:hidden">
-          {subjects.map((subject) => {
-            const isActive = subject.studentId === active.studentId;
-            return (
-              <button
-                key={subject.studentId}
-                type="button"
-                onClick={() => setActiveStudentId(subject.studentId)}
-                aria-pressed={isActive}
-                className={`shrink-0 rounded-lg border px-3 py-2 text-left transition-colors ${
-                  isActive
-                    ? "border-primary/40 bg-primary/10 text-foreground"
-                    : "border-border bg-card text-muted-foreground hover:bg-muted/50"
-                }`}
-              >
-                <span className="block text-sm font-medium">{subject.name}</span>
-                <span className="block text-xs">{subject.classLabel}</span>
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
+      <div className="print:hidden empty:hidden"><ChildPicker list={portal?.children ?? []} value={active.studentId} onChange={choose} /></div>
 
       <section className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex flex-wrap items-center gap-4 bg-gradient-to-br from-primary/8 to-transparent p-5 sm:gap-6">
@@ -228,41 +221,40 @@ export function MyResultsPage() {
             percentage={overall.percentage}
             tone={gradeTone(overall.grade)}
             size="lg"
-            caption="overall"
-            label={`Overall ${overall.percentage}%`}
+            caption={w("overall")}
+            label={w("Overall {{percent}}%", { percent: overall.percentage })}
           />
           <div className="min-w-0 flex-1">
             <p className="font-heading text-lg font-semibold tracking-tight">{active.name}</p>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              {active.classLabel}
-              {active.rollNumber ? ` · Roll ${active.rollNumber}` : ""}
+              {[active.classLabel || w("No class this year"), active.rollNumber ? w("Roll {{roll}}", { roll: active.rollNumber }) : null].filter(Boolean).join(", ")}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <GradeBadge grade={overall.grade} />
               <span className="text-sm tabular-nums text-muted-foreground">
-                {overall.obtained} / {overall.total} marks
+                {w("{{got}} / {{total}} marks", { got: overall.obtained, total: overall.total })}
               </span>
             </div>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-4">
           <StatCard
-            label="Terms published"
+            label={w("Terms published")}
             value={terms.length}
             className="rounded-none border-0 bg-card"
           />
           <StatCard
-            label="CGPA"
+            label={w("CGPA")}
             value={cgpa == null ? "—" : cgpa.toFixed(2)}
             className="rounded-none border-0 bg-card"
           />
           <StatCard
-            label="Best term"
+            label={w("Best term")}
             value={bestTerm ? `${Math.round(bestTerm.percentage)}%` : "—"}
             className="rounded-none border-0 bg-card"
           />
           <StatCard
-            label="Board results"
+            label={w("Board results")}
             value={boardResults.length}
             className="rounded-none border-0 bg-card"
           />
@@ -271,9 +263,9 @@ export function MyResultsPage() {
 
       <Tabs defaultValue="terms" className="gap-5">
         <TabsList className="w-full print:hidden sm:w-fit">
-          <TabsTrigger value="terms">Term results</TabsTrigger>
+          <TabsTrigger value="terms">{w("Term results")}</TabsTrigger>
           <TabsTrigger value="board">
-            Board (10th / 12th)
+            {w("Board (10th / 12th)")}
             {boardResults.length ? (
               <span className="ml-1 rounded-full bg-primary/15 px-1.5 text-xs tabular-nums text-primary">
                 {boardResults.length}
@@ -288,8 +280,8 @@ export function MyResultsPage() {
           ) : (
             <PageEmpty
               icon={Award}
-              title="No results published yet"
-              description="Term results appear here as soon as the school publishes each exam."
+              title={w("No results published yet")}
+              description={w("Marks appear here as soon as the school publishes an exam.")}
             />
           )}
         </TabsContent>
@@ -300,8 +292,8 @@ export function MyResultsPage() {
           ) : (
             <PageEmpty
               icon={Landmark}
-              title="No board result on record"
-              description={`${BOARD_LEVEL_SHORT.CLASS_10} and ${BOARD_LEVEL_SHORT.CLASS_12} marksheets appear here once the board declares them and the school records the result.`}
+              title={w("No board result yet")}
+              description={w("Class 10 and 12 board marksheets appear here once the school adds them.")}
             />
           )}
         </TabsContent>

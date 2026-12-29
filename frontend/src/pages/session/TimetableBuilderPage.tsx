@@ -245,7 +245,7 @@ export function TimetableBuilderPage() {
                           {entry ? (
                             <>
                               <p className="truncate text-xs font-semibold text-primary">{subjectName(entry.subjectId)}</p>
-                              <p className="truncate text-[11px] text-muted-foreground">{teacherName(entry.teacherId)}</p>
+                              <p className="truncate text-xs text-muted-foreground">{teacherName(entry.teacherId)}</p>
                             </>
                           ) : (
                             <p className="py-1.5 text-xs text-muted-foreground">+ Assign</p>

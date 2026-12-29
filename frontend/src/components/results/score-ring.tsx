@@ -9,9 +9,9 @@ const TONE_STROKE: Record<string, string> = {
 };
 
 const SIZES = {
-  sm: { box: 56, stroke: 5, value: "text-sm", caption: "text-[9px]" },
-  md: { box: 76, stroke: 6, value: "text-lg", caption: "text-[10px]" },
-  lg: { box: 104, stroke: 8, value: "text-2xl", caption: "text-[11px]" },
+  sm: { box: 56, stroke: 5, value: "text-sm", caption: "text-xs" },
+  md: { box: 76, stroke: 6, value: "text-lg", caption: "text-xs" },
+  lg: { box: 104, stroke: 8, value: "text-2xl", caption: "text-xs" },
 } as const;
 
 /**

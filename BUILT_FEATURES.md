@@ -248,9 +248,13 @@ Legend: **Full** = backend API + frontend screen · **API** = backend only, no s
 
 | Feature | Status |
 |---|---|
-| Portal home and session (`GET /portal/home`, `/portal/session`) | Full |
-| Student portal (`/portal/student`) and parent portal (`/portal/parent`) | Full (web) |
+| Results data and session (`GET /portal/home`, `/portal/session`) | Full |
+| Student portal (`/student`) and parent portal (`/parent`) | Full (web) |
 | Own fees, results, timetable, exams, notices | Full |
+| Home: today, what needs attention, what comes next (`GET /portal/day`) | Full |
+| Attendance by month (`GET /portal/attendance`) | Full |
+| Lessons, homework and quizzes (`GET /portal/learning`); parents look only | Full |
+| Hindi and English on every page | Full |
 
 ---
 

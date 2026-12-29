@@ -1,7 +1,9 @@
+import { useSay } from "@/lib/words";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
-import { CalendarDays, Clock, DoorOpen, MapPin, UserRound } from "lucide-react";
+import { useOutletContext } from "react-router-dom";
+import { CalendarDays, DoorOpen, MapPin, UserRound } from "lucide-react";
 import { apiGet } from "@/lib/api";
+import { ChildPicker, useChild } from "@/components/portal/child";
 import { PageHeader } from "@/components/page-header";
 import { PageEmpty } from "@/components/page-empty";
 import { PageStack, SectionCard } from "@/components/data-kit";
@@ -71,7 +73,7 @@ function minutesOfDay(value: string) {
 }
 
 /** True when now falls inside the period (by wall-clock time). */
-function isNow(p: TimetablePeriod) {
+export function isNow(p: TimetablePeriod) {
   const now = new Date();
   const m = now.getHours() * 60 + now.getMinutes();
   return m >= minutesOfDay(p.startTime) && m < minutesOfDay(p.endTime);
@@ -128,30 +130,32 @@ function toneFor(subjectId: number) {
 }
 
 function SlotCard({ slot, compact }: { slot: TimetableSlot; compact?: boolean }) {
+  const w = useSay();
   return (
     <div className={cn("flex h-full flex-col gap-0.5 rounded-lg border px-2.5 py-2", toneFor(slot.subject.id))}>
       <p className="truncate text-sm font-semibold leading-tight">{slot.subject.subjectName}</p>
       {!compact ? (
-        <p className="truncate text-xs opacity-80">
+        <p className="truncate text-xs">
           {slot.sectionName ?? slot.teacherName ?? slot.subject.subjectCode}
         </p>
       ) : null}
-      {slot.roomNumber ? <p className="truncate text-[11px] opacity-70">Room {slot.roomNumber}</p> : null}
+      {slot.roomNumber ? <p className="truncate text-xs">{w("Room {{room}}", { room: slot.roomNumber })}</p> : null}
     </div>
   );
 }
 
 /** Desktop grid: periods down the side, days across. */
 export function WeekGrid({ data }: { data: MyTimetable }) {
+  const w = useSay();
   const days = activeDays(data);
   const map = slotMap(data);
   const today = todayKey();
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" role="region" aria-label={w("Timetable")} tabIndex={0}>
       <table className="w-full min-w-[720px] border-separate border-spacing-1.5 text-left">
         <thead>
           <tr>
-            <th className="w-36 px-2 py-1 text-xs font-medium text-muted-foreground">Period</th>
+            <th className="w-36 px-2 py-1 text-xs font-medium text-muted-foreground">{w("Period")}</th>
             {days.map((d) => (
               <th
                 key={d}
@@ -160,7 +164,7 @@ export function WeekGrid({ data }: { data: MyTimetable }) {
                   d === today ? "bg-primary text-primary-foreground" : "text-muted-foreground",
                 )}
               >
-                {DAY_LABEL[d] ?? d}
+                {w(DAY_LABEL[d] ?? d)}
               </th>
             ))}
           </tr>
@@ -200,10 +204,11 @@ export function WeekGrid({ data }: { data: MyTimetable }) {
 
 /** One day as a list; used on phones and for "Today" on the home pages. */
 export function DayList({ data, day, highlightNow }: { data: MyTimetable; day: string; highlightNow?: boolean }) {
+  const w = useSay();
   const map = slotMap(data);
   const rows = data.periods.map((p) => ({ p, slots: map.get(`${day}:${p.id}`) ?? [] }));
   if (!rows.some((r) => r.slots.length)) {
-    return <p className="py-6 text-center text-sm text-muted-foreground">No classes scheduled.</p>;
+    return <p className="py-6 text-center text-sm text-muted-foreground">{w("No classes scheduled.")}</p>;
   }
   return (
     <ol className="flex flex-col gap-2">
@@ -240,51 +245,20 @@ export function DayList({ data, day, highlightNow }: { data: MyTimetable; day: s
                     ) : null}
                     {s.roomNumber ? (
                       <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                        <MapPin className="size-3.5" /> Room {s.roomNumber}
+                        <MapPin className="size-3.5" /> {w("Room {{room}}", { room: s.roomNumber })}
                       </span>
                     ) : null}
                   </div>
                 ))
               ) : (
-                <p className="text-sm text-muted-foreground">Free</p>
+                <p className="text-sm text-muted-foreground">{w("Free")}</p>
               )}
             </div>
-            {now ? <Badge className="self-center">Now</Badge> : null}
+            {now ? <Badge className="self-center">{w("Now")}</Badge> : null}
           </li>
         );
       })}
     </ol>
-  );
-}
-
-/** Card for home pages: today's classes. */
-export function TodayCard({ data, loading, to }: { data: MyTimetable | null; loading?: boolean; to?: string }) {
-  const today = todayKey();
-  return (
-    <SectionCard
-      title="Today"
-      description={new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}
-      icon={Clock}
-      actions={
-        to ? (
-          <Link to={to} className="text-xs font-medium text-primary hover:underline">
-            Full week
-          </Link>
-        ) : undefined
-      }
-    >
-      {loading || !data ? (
-        <div className="flex flex-col gap-2">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-14 w-full rounded-xl" />
-          ))}
-        </div>
-      ) : data.kind === "none" || !data.periods.length ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">No timetable has been published yet.</p>
-      ) : (
-        <DayList data={data} day={today} highlightNow />
-      )}
-    </SectionCard>
   );
 }
 
@@ -293,11 +267,12 @@ export function TodayCard({ data, loading, to }: { data: MyTimetable | null; loa
 /* ------------------------------------------------------------------ */
 
 export function MyTimetablePage() {
+  const w = useSay();
   const { academicYearId, portal } = useOutletContext<SessionCtx>();
   const children = portal?.children ?? [];
   const isParent = portal?.kind === "parent";
-  const [studentId, setStudentId] = useState<number | null>(children[0]?.studentId ?? null);
-  const { data, error, loading } = useMyTimetable(academicYearId, isParent ? studentId : null);
+  const [child, choose] = useChild(portal);
+  const { data, error, loading } = useMyTimetable(academicYearId, isParent ? child?.studentId : null);
   const [day, setDay] = useState(todayKey());
   const days = useMemo(() => (data ? activeDays(data) : []), [data]);
   const shownDay = days.includes(day) ? day : days[0];
@@ -305,42 +280,26 @@ export function MyTimetablePage() {
   const totalPeriods = data?.entries.length ?? 0;
   const description =
     data?.kind === "teacher"
-      ? `${totalPeriods} periods a week across your classes`
+      ? w("{{n}} periods a week across your classes", { n: totalPeriods })
       : data?.title
-        ? `${data.title}${data.student && isParent ? ` · ${data.student.name}` : ""}`
-        : "Your weekly class schedule";
+        ? `${data.title}${data.student && isParent ? `, ${data.student.name}` : ""}`
+        : w("Your weekly class schedule");
 
   return (
     <PageStack>
       <PageHeader
-        title={data?.kind === "teacher" ? "My timetable" : "Timetable"}
+        title={data?.kind === "teacher" ? w("My timetable") : w("Timetable")}
         description={description}
         icon={CalendarDays}
         actions={
-          isParent && children.length > 1 ? (
-            <div className="flex flex-wrap gap-1.5 rounded-lg bg-muted p-1">
-              {children.map((c) => (
-                <button
-                  key={c.studentId}
-                  type="button"
-                  onClick={() => setStudentId(c.studentId)}
-                  className={cn(
-                    "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                    c.studentId === studentId ? "bg-background shadow-xs" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {c.name.split(" ")[0]}
-                </button>
-              ))}
-            </div>
-          ) : undefined
+          isParent ? <ChildPicker list={children} value={child?.studentId ?? null} onChange={choose} /> : undefined
         }
       />
 
       {error ? (
-        <PageEmpty icon={CalendarDays} title="Could not load the timetable" description={error} />
+        <PageEmpty icon={CalendarDays} title={w("Could not load {{what}}", { what: w("the timetable") })} description={error} />
       ) : loading || !data ? (
-        <SectionCard title="This week" icon={CalendarDays}>
+        <SectionCard title={w("This week")} icon={CalendarDays}>
           <div className="grid gap-2">
             {Array.from({ length: 6 }).map((_, i) => (
               <Skeleton key={i} className="h-14 w-full rounded-lg" />
@@ -350,11 +309,11 @@ export function MyTimetablePage() {
       ) : !data.entries.length ? (
         <PageEmpty
           icon={CalendarDays}
-          title="No timetable yet"
+          title={w("No timetable yet")}
           description={
             data.kind === "teacher"
-              ? "You have not been given any periods yet."
-              : "Your school has not published a timetable for this class yet."
+              ? w("You have not been given any periods yet.")
+              : w("Your school has not published a timetable for this class yet.")
           }
         />
       ) : (
@@ -366,16 +325,16 @@ export function MyTimetablePage() {
                 <button
                   key={d}
                   type="button"
+                  aria-pressed={d === shownDay}
                   onClick={() => setDay(d)}
                   className={cn(
-                    "shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium",
+                    "h-11 shrink-0 rounded-full border px-4 text-sm font-medium",
                     d === shownDay
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-card text-muted-foreground",
                   )}
                 >
-                  {DAY_LABEL[d] ?? d}
-                  {d === todayKey() ? " · Today" : ""}
+                  {d === todayKey() ? w("{{day}}, today", { day: w(DAY_LABEL[d] ?? d) }) : w(DAY_LABEL[d] ?? d)}
                 </button>
               ))}
             </div>
@@ -383,7 +342,7 @@ export function MyTimetablePage() {
           </div>
           {/* Desktop: whole week */}
           <SectionCard
-            title="This week"
+            title={w("This week")}
             description={data.title ?? undefined}
             icon={CalendarDays}
             className="hidden md:flex"

@@ -1,3 +1,5 @@
+import { useSay } from "@/lib/words";
+import { formatDate } from "@/lib/format";
 import { useState } from "react";
 import { CalendarDays, ChevronDown, FileBadge } from "lucide-react";
 import {
@@ -21,12 +23,13 @@ function marksLabel(obtained: number, total: number) {
  * hard to scan, so the fill length carries the same information at a glance.
  */
 function PaperRow({ paper }: { paper: PaperScore }) {
+  const w = useSay();
   return (
     <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_9rem_5rem_3.5rem] sm:gap-x-4 sm:px-4">
       <div className="min-w-0">
         <p className="truncate text-sm font-medium">{paper.paperName}</p>
         <p className="text-xs text-muted-foreground sm:hidden">
-          {marksLabel(paper.obtained, paper.total)} · pass {paper.passing}
+          {marksLabel(paper.obtained, paper.total)} · {w("pass {{marks}}", { marks: paper.passing })}
         </p>
       </div>
 
@@ -65,7 +68,7 @@ function ExamBlock({ exam }: { exam: ExamScore }) {
           {exam.examDate ? (
             <span className="hidden items-center gap-1 sm:inline-flex">
               <CalendarDays className="size-3" strokeWidth={1.75} />
-              {exam.examDate.slice(0, 10)}
+              {formatDate(exam.examDate)}
             </span>
           ) : null}
           <span className="tabular-nums">{marksLabel(exam.obtained, exam.total)}</span>
@@ -97,6 +100,7 @@ export function TermResultCard({
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen ?? index === 0);
+  const w = useSay();
 
   return (
     <Collapsible
@@ -116,8 +120,8 @@ export function TermResultCard({
             {term.termName}
           </p>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            {term.exams.length} exam{term.exams.length === 1 ? "" : "s"} ·{" "}
-            {term.papersCount} paper{term.papersCount === 1 ? "" : "s"} ·{" "}
+            {w(term.exams.length === 1 ? "{{n}} exam" : "{{n}} exams", { n: term.exams.length })} ·{" "}
+            {w(term.papersCount === 1 ? "{{n}} subject paper" : "{{n}} subject papers", { n: term.papersCount })} ·{" "}
             <span className="tabular-nums">{marksLabel(term.obtained, term.total)}</span>
           </p>
         </div>

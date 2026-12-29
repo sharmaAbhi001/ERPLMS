@@ -1,3 +1,4 @@
+import { classAndSection } from "../../common/class-name";
 import { Prisma } from "../../generated/prisma";
 import { z } from "zod";
 import { prisma } from "../../infrastructure/prisma/prisma.client";
@@ -72,7 +73,7 @@ export async function overdueFamilies(user: AuthUser, schoolId: number, academic
         enrollmentId: e.id,
         studentId: e.student.id,
         name: `${e.student.firstName} ${e.student.lastName}`,
-        className: `${e.class.className} ${e.section.sectionName}`,
+        className: classAndSection(e.class.className, e.section.sectionName),
         amount: Math.round(due.amount * 100) / 100,
         since: due.since,
         remindedAt: last,

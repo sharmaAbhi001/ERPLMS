@@ -40,7 +40,7 @@ export function MobileTabBar({ items }: { items: ShellNavItem[] }) {
             end={item.end}
             className={() =>
               cn(
-                "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors",
+                "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-xs font-medium transition-colors",
                 active ? "text-primary" : "text-muted-foreground active:bg-muted/60",
               )
             }
@@ -63,7 +63,7 @@ export function MobileTabBar({ items }: { items: ShellNavItem[] }) {
       <button
         type="button"
         onClick={() => setOpenMobile(true)}
-        className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors active:bg-muted/60"
+        className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-xs font-medium text-muted-foreground transition-colors active:bg-muted/60"
       >
         <span className="flex h-7 w-12 items-center justify-center rounded-full">
           <Menu className="size-[18px]" strokeWidth={1.75} />

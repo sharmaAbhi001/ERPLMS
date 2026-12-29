@@ -70,8 +70,6 @@ const SESSION_PATH_ICONS: Record<string, LucideIcon> = {
   "me/leave": Plane,
   "me/payslips": Wallet,
   "me/books": BookOpen,
-  "portal/parent": House,
-  "portal/student": GraduationCap,
 };
 
 const ORG_PATH_ICONS: Record<string, LucideIcon> = {

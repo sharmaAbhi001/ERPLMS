@@ -218,7 +218,7 @@ function SchoolDashboard() {
                         {c.className} · Section {c.sectionName}
                       </span>
                       {c.isClassTeacher ? (
-                        <span className="rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success-foreground">
+                        <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-medium text-success-foreground">
                           Class teacher
                         </span>
                       ) : null}

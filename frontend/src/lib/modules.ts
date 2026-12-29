@@ -98,8 +98,6 @@ export const MODULE_NAV: ModuleNavItem[] = [
   { code: "HOSTEL", labelKey: "nav.hostel", path: "ops/hostel", permission: "school.hostel.read", group: "operations" },
   { code: "HR", labelKey: "nav.hr", path: "ops/hr", permission: "school.hr.read", group: "operations" },
   { code: "PAYROLL", labelKey: "nav.payroll", path: "ops/payroll", permission: "school.payroll.read", group: "operations" },
-  { code: "PARENT_PORTAL", labelKey: "nav.portalParent", path: "portal/parent", group: "portals", audience: ["parent"] },
-  { code: "STUDENT_PORTAL", labelKey: "nav.portalStudent", path: "portal/student", group: "portals", audience: ["student"] },
   // Self-service fee view. Gated on the `.own` code so it shows for students and
   // parents -- who no longer hold the school-wide school.fees.read -- and stays
   // hidden for staff, who have the full Fees section instead.

@@ -1,3 +1,5 @@
+import { useSay } from "@/lib/words";
+import { LoadError } from "@/components/portal/portal-kit";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Megaphone, Plus } from "lucide-react";
@@ -18,6 +20,7 @@ import { useAuth } from "@/lib/auth";
 type Notice = { id: number; title: string; body: string; publishedAt?: string };
 
 export function NoticesPage() {
+  const w = useSay();
   const { schoolId, academicYearId } = useOutletContext<SessionCtx>();
   const { hasPermission } = useAuth();
   const canManage = hasPermission("school.communication.manage");
@@ -31,6 +34,8 @@ export function NoticesPage() {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [search, setSearch] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   async function load() {
     const path = canReadAll ? "/notices" : "/me/notices";
@@ -38,11 +43,12 @@ export function NoticesPage() {
   }
   useEffect(() => {
     setLoading(true);
+    setFailed(false);
     void load()
-      .catch(() => setItems([]))
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schoolId, academicYearId, canReadAll]);
+  }, [schoolId, academicYearId, canReadAll, attempt]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -72,12 +78,14 @@ export function NoticesPage() {
     }
   }
 
+  if (failed) return <LoadError what={w("the notices")} onRetry={() => setAttempt((n) => n + 1)} />;
+
   return (
     <PageStack>
       <PageHeader
         icon={PAGE_ICONS.notices}
-        title="Notices"
-        description="School-wide circulars. Parents and students see these in their portal."
+        title={w("Notices")}
+        description={canManage ? "School-wide circulars. Parents and students see these in their portal." : w("News from the school, newest first.")}
         actions={
           canManage ? (
             <Button onClick={() => setOpen(true)}>
@@ -91,9 +99,9 @@ export function NoticesPage() {
       <TableCard
         toolbar={
           <>
-            <SearchInput value={search} onChange={setSearch} placeholder="Search notices" />
+            <SearchInput value={search} onChange={setSearch} placeholder={w("Search notices")} />
             <span className="ml-auto">
-              <CountLabel count={visible.length} noun="notice" />
+              {canManage ? <CountLabel count={visible.length} noun="notice" /> : null}
             </span>
           </>
         }
@@ -114,8 +122,8 @@ export function NoticesPage() {
         ) : !visible.length ? (
           <TableEmpty
             icon={Megaphone}
-            title={search ? "No notices match your search" : "No notices yet"}
-            description={search ? undefined : canManage ? "Publish a circular to share it with every parent and student." : "School announcements will appear here."}
+            title={search ? w("No notices match your search") : w("No notices yet")}
+            description={search ? undefined : canManage ? "Publish a circular to share it with every parent and student." : w("School announcements will appear here.")}
             action={
               search || !canManage ? undefined : (
                 <Button size="sm" onClick={() => setOpen(true)}>

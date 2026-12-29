@@ -65,7 +65,10 @@ import {
   HrPage,
   PayrollPage,
 } from "@/pages/session/OperationsPages";
-import { ParentPortalPage, StudentPortalPage } from "@/pages/session/PortalPages";
+import { RouteAnnouncer } from "@/components/route-a11y";
+import { FamilyHomePage } from "@/pages/family/FamilyHomePage";
+import { FamilyLearningPage } from "@/pages/family/FamilyLearningPage";
+import { MyAttendancePage } from "@/pages/family/MyAttendancePage";
 import { StudentLayout } from "@/pages/student/StudentLayout";
 import { ParentLayout } from "@/pages/parent/ParentLayout";
 import { StaffLayout } from "@/pages/staff/StaffLayout";
@@ -107,6 +110,7 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <RouteAnnouncer />
         <Suspense fallback={<RouteFallback />}>
           <Routes>
           <Route path="/" element={<RootRedirect />} />
@@ -213,8 +217,6 @@ export default function App() {
               <Route path="me/leave" element={<MyLeavePage />} />
               <Route path="me/payslips" element={<MyPayslipsPage />} />
               <Route path="me/books" element={<MyLibraryPage />} />
-              <Route path="portal/parent" element={<ParentPortalPage />} />
-              <Route path="portal/student" element={<StudentPortalPage />} />
             </Route>
           </Route>
 
@@ -222,26 +224,28 @@ export default function App() {
           <Route element={<RequireAuth />}>
             <Route path="/student" element={<StudentLayout />}>
               <Route index element={<Navigate to="home" replace />} />
-              <Route path="home" element={<StudentPortalPage />} />
+              <Route path="home" element={<FamilyHomePage />} />
+              <Route path="attendance" element={<MyAttendancePage />} />
               <Route path="calendar" element={<SchoolCalendarPage />} />
               <Route path="documents" element={<MyDocumentsPage />} />
               <Route path="timetable" element={<MyTimetablePage />} />
               <Route path="my-results" element={<MyResultsPage />} />
               <Route path="my-fees" element={<MyFeesPage />} />
-              <Route path="lms" element={<LmsPage />} />
+              <Route path="lms" element={<FamilyLearningPage />} />
               <Route path="library" element={<MyLibraryPage />} />
               <Route path="notices" element={<NoticesPage />} />
             </Route>
             <Route path="/parent" element={<ParentLayout />}>
               <Route index element={<Navigate to="home" replace />} />
-              <Route path="home" element={<ParentPortalPage />} />
+              <Route path="home" element={<FamilyHomePage />} />
+              <Route path="attendance" element={<MyAttendancePage />} />
               <Route path="calendar" element={<SchoolCalendarPage />} />
               <Route path="documents" element={<MyDocumentsPage />} />
               <Route path="timetable" element={<MyTimetablePage />} />
               <Route path="my-results" element={<MyResultsPage />} />
               <Route path="my-fees" element={<MyFeesPage />} />
               <Route path="library" element={<MyLibraryPage />} />
-              <Route path="lms" element={<LmsPage />} />
+              <Route path="lms" element={<FamilyLearningPage />} />
               <Route path="notices" element={<NoticesPage />} />
             </Route>
             <Route path="/staff" element={<StaffLayout />}>

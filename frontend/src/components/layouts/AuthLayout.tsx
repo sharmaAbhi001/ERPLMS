@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
 import type { ReactNode } from "react";
 import { GraduationCap } from "lucide-react";
 import { AttendanceRegister } from "@/components/attendance-register";
@@ -5,6 +7,17 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { SignInBrand } from "@/lib/org-branding";
 import { cn } from "@/lib/utils";
+
+/** Names the other language in its own words, so it can be found by someone who cannot read this one. */
+function LanguageChoice() {
+  const { i18n } = useTranslation();
+  const other = i18n.language.startsWith("hi") ? { code: "en", name: "English" } : { code: "hi", name: "हिन्दी" };
+  return (
+    <Button variant="ghost" className="h-11" lang={other.code} onClick={() => void i18n.changeLanguage(other.code)}>
+      {other.name}
+    </Button>
+  );
+}
 
 /** Signed-out pages: the attendance register beside (or, on phones, above) a form. */
 export function AuthLayout({
@@ -72,7 +85,10 @@ export function AuthLayout({
               <span className="font-semibold tracking-tight">{name}</span>
             )}
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-1">
+            <LanguageChoice />
+            <ThemeToggle />
+          </div>
         </div>
 
         <AttendanceRegister compact animate={animate} className="-mx-5 mt-5 sm:-mx-10 lg:hidden" />

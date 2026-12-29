@@ -32,7 +32,12 @@ export function loginRateLimit() {
 }
 
 const REFRESH_WINDOW_MS = 15 * 60 * 1000;
-const REFRESH_MAX = 30;
+/**
+ * Counted per internet address, and a whole school usually shares one. Every page
+ * reload asks for a refresh, so this must fit hundreds of people at the same time.
+ * Refresh tokens are long random values, so a low cap adds no protection.
+ */
+const REFRESH_MAX = 3000;
 
 export function refreshRateLimit() {
   const memoryFallback = rateLimit({

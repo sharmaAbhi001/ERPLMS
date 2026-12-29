@@ -1,3 +1,5 @@
+import { useSay } from "@/lib/words";
+import { formatDate } from "@/lib/format";
 import type { ReactNode } from "react";
 import { Award, ExternalLink, Landmark } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -26,7 +28,7 @@ const STATUS_LABEL: Record<BoardResult["resultStatus"], string> = {
 function Meta({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="min-w-0">
-      <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
         {label}
       </p>
       <p className="mt-0.5 truncate text-sm font-medium tabular-nums">{value || "—"}</p>
@@ -51,6 +53,7 @@ export function BoardResultCard({
   className?: string;
 }) {
   const percentage = num(result.percentage);
+  const w = useSay();
   const obtained = num(result.obtainedMarks);
   const total = num(result.totalMarks);
   const cgpa = result.cgpa == null ? null : num(result.cgpa);
@@ -71,13 +74,13 @@ export function BoardResultCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-heading text-base font-semibold tracking-tight">
-              {BOARD_LEVEL_LABEL[result.boardLevel]}
+              {w(BOARD_LEVEL_LABEL[result.boardLevel])}
             </h3>
             <Badge variant="secondary" className="tabular-nums">
               {result.examYear}
             </Badge>
             <StatusBadge tone={boardResultTone(result.resultStatus)}>
-              {STATUS_LABEL[result.resultStatus]}
+              {w(STATUS_LABEL[result.resultStatus])}
             </StatusBadge>
           </div>
           <p className="mt-1 truncate text-sm text-muted-foreground">
@@ -93,7 +96,7 @@ export function BoardResultCard({
         {awaited ? (
           <div className="flex items-center gap-3 text-sm text-muted-foreground">
             <Award className="size-5" strokeWidth={1.75} />
-            The board has not declared this result yet.
+            {w("The board has not declared this result yet.")}
           </div>
         ) : (
           <>
@@ -101,18 +104,18 @@ export function BoardResultCard({
               percentage={percentage}
               tone={gradeTone(gradeFor(percentage))}
               size="lg"
-              caption={BOARD_LEVEL_SHORT[result.boardLevel]}
-              label={`${percentage}% in ${BOARD_LEVEL_LABEL[result.boardLevel]}`}
+              caption={w(BOARD_LEVEL_SHORT[result.boardLevel])}
+              label={`${w(BOARD_LEVEL_LABEL[result.boardLevel])}: ${percentage}%`}
             />
             <div className="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-              <Meta label="Marks" value={`${obtained} / ${total}`} />
-              <Meta label="Division" value={result.division ?? divisionFor(percentage)} />
-              <Meta label="CGPA" value={cgpa == null ? "—" : cgpa.toFixed(2)} />
-              <Meta label="Roll no." value={result.rollNumber} />
-              <Meta label="Registration" value={result.registrationNumber ?? "—"} />
+              <Meta label={w("Marks")} value={`${obtained} / ${total}`} />
+              <Meta label={w("Division")} value={result.division ?? divisionFor(percentage)} />
+              <Meta label={w("CGPA")} value={cgpa == null ? "—" : cgpa.toFixed(2)} />
+              <Meta label={w("Roll no.")} value={result.rollNumber} />
+              <Meta label={w("Registration")} value={result.registrationNumber ?? "—"} />
               <Meta
-                label="Declared"
-                value={result.declaredAt ? result.declaredAt.slice(0, 10) : "—"}
+                label={w("Declared")}
+                value={result.declaredAt ? formatDate(result.declaredAt) : "—"}
               />
             </div>
           </>
@@ -174,7 +177,7 @@ export function BoardResultCard({
               className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
             >
               <ExternalLink className="size-3.5" strokeWidth={1.75} />
-              Marksheet
+              {w("Marksheet")}
             </a>
           ) : null}
         </footer>

@@ -1,3 +1,4 @@
+import { useSay } from "@/lib/words";
 import { useNavigate } from "react-router-dom";
 import { Lock } from "lucide-react";
 import {
@@ -21,13 +22,14 @@ export function CommandPalette({
   items: ShellNavItem[];
 }) {
   const navigate = useNavigate();
+  const w = useSay();
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} title="Jump to" description="Navigate">
+    <CommandDialog open={open} onOpenChange={onOpenChange} title={w("Find a page")} description={w("Type the name of a page")}>
       <Command>
-        <CommandInput placeholder="Jump to a page…" />
+        <CommandInput placeholder={w("Type the name of a page")} />
         <CommandList>
-          <CommandEmpty>No match</CommandEmpty>
-          <CommandGroup heading="Pages">
+          <CommandEmpty>{w("No page with that name")}</CommandEmpty>
+          <CommandGroup heading={w("Pages")}>
             {items.map((item) => {
               const Icon = item.icon;
               return (

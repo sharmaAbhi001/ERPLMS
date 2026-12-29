@@ -216,7 +216,7 @@ export function SchoolSessionsPage() {
                         {session.status.charAt(0) + session.status.slice(1).toLowerCase()}
                       </StatusBadge>
                       {session.isCurrent ? (
-                        <span className="text-[11px] font-medium text-primary">Current year</span>
+                        <span className="text-xs font-medium text-primary">Current year</span>
                       ) : null}
                     </div>
                   </div>
@@ -233,7 +233,7 @@ export function SchoolSessionsPage() {
                         <div className="h-1.5 overflow-hidden rounded-full bg-background">
                           <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
                         </div>
-                        <p className="mt-1 text-[11px] text-muted-foreground">{Math.round(progress)}% of the year completed</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{Math.round(progress)}% of the year completed</p>
                       </div>
                     ) : null}
                   </div>

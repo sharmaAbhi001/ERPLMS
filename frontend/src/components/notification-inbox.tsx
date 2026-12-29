@@ -57,11 +57,11 @@ export function NotificationInbox() {
       }}>
       <PopoverTrigger
         render={<Button variant="ghost" size="icon" className="relative" />}
-        aria-label={t("app.inbox")}
+        aria-label={unread ? t("app.inboxNew", { count: unread }) : t("app.inbox")}
       >
         <Bell />
         {unread ? (
-          <span className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-destructive text-[10px] font-medium text-destructive-foreground">
+          <span aria-hidden="true" className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-destructive text-xs font-medium text-destructive-foreground">
             {unread > 9 ? "9+" : unread}
           </span>
         ) : null}

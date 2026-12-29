@@ -24,10 +24,16 @@ export function initials(name?: string | null): string {
     .join("");
 }
 
+/** Dates follow the chosen language; numbers stay 0-9. */
+export const uiLocale = () => (typeof document !== "undefined" && document.documentElement.lang === "hi" ? "hi-IN" : "en-IN");
+
+/** Short Hindi months look broken ("दिस॰"), so Hindi uses the full name. */
+export const uiMonth = () => (uiLocale() === "hi-IN" ? "long" : "short");
+
 /** "1 Apr 2026" */
 export function formatDate(value?: string | Date | null): string {
   if (!value) return "—";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  return d.toLocaleDateString(uiLocale(), { day: "numeric", month: uiMonth(), year: "numeric" });
 }

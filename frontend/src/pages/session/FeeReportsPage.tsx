@@ -372,9 +372,9 @@ export function FeeReportsPage() {
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {agingRows.map((b) => (
                       <div key={b.key} className="rounded-lg bg-muted/50 px-3 py-2">
-                        <p className="text-[11px] text-muted-foreground">{b.label}</p>
+                        <p className="text-xs text-muted-foreground">{b.label}</p>
                         <p className="text-sm font-semibold tabular-nums">{formatINR(b.amount, true)}</p>
-                        <p className="text-[11px] text-muted-foreground">{b.count} dues</p>
+                        <p className="text-xs text-muted-foreground">{b.count} dues</p>
                       </div>
                     ))}
                   </div>

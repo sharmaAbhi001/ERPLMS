@@ -1,3 +1,6 @@
+import { uiLocale, uiMonth } from "@/lib/format";
+import { say } from "@/lib/words";
+
 export type EventType = "HOLIDAY" | "EXAM" | "MEETING" | "EVENT";
 export type CalendarItem = {
   id: string;
@@ -35,17 +38,17 @@ export function addMonths(month: string, n: number): string {
   return isoDay(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1))).slice(0, 7);
 }
 
-export const monthTitle = (month: string) => utc(`${month}-01`).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
-const short = (iso: string) => utc(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
-const weekday = (iso: string) => utc(iso).toLocaleDateString("en-IN", { weekday: "long", timeZone: "UTC" });
+export const monthTitle = (month: string) => utc(`${month}-01`).toLocaleDateString(uiLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
+const short = (iso: string) => utc(iso).toLocaleDateString(uiLocale(), { day: "numeric", month: uiMonth(), timeZone: "UTC" });
+const weekday = (iso: string) => utc(iso).toLocaleDateString(uiLocale(), { weekday: "long", timeZone: "UTC" });
 
 /** "Monday, 22 Mar" or "22 Mar to 26 Mar". */
 export const whenText = (e: Pick<CalendarItem, "startDate" | "endDate">) =>
-  e.startDate === e.endDate ? `${weekday(e.startDate)}, ${short(e.startDate)}` : `${short(e.startDate)} to ${short(e.endDate)}`;
+  e.startDate === e.endDate ? `${weekday(e.startDate)}, ${short(e.startDate)}` : say("{{from}} to {{to}}", { from: short(e.startDate), to: short(e.endDate) });
 
 /** "Today", "Tomorrow" or "In 5 days". */
 export function howSoon(e: Pick<CalendarItem, "startDate" | "endDate">, now: string): string {
-  if (e.startDate <= now && e.endDate >= now) return "Today";
+  if (e.startDate <= now && e.endDate >= now) return say("Today");
   const days = Math.round((utc(e.startDate).getTime() - utc(now).getTime()) / 86_400_000);
-  return days === 1 ? "Tomorrow" : `In ${days} days`;
+  return days === 1 ? say("Tomorrow") : say("In {{n}} days", { n: days });
 }

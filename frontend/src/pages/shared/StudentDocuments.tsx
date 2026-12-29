@@ -1,3 +1,4 @@
+import { useSay } from "@/lib/words";
 import { useState, type FormEvent } from "react";
 import { useOutletContext } from "react-router-dom";
 import { FormDialog, PageStack } from "@/components/data-kit";
@@ -25,6 +26,7 @@ const TYPES: Record<string, string> = {
 
 /** One child's papers. The office adds and deletes; the family opens them. */
 export function StudentDocuments({ studentId, canEdit, title = "Documents" }: { studentId: number; canEdit: boolean; title?: string }) {
+  const w = useSay();
   const { data, error, retry } = useApi<Doc[]>(`/documents?studentId=${studentId}`);
   const [adding, setAdding] = useState(false);
   const [docType, setDocType] = useState("BIRTH_CERTIFICATE");
@@ -67,22 +69,22 @@ export function StudentDocuments({ studentId, canEdit, title = "Documents" }: { 
     }
   }
 
-  if (error) return <LoadError what="documents" onRetry={retry} />;
+  if (error) return <LoadError what={w("the documents")} onRetry={retry} />;
   if (!data) return <LoadingBlock className="h-40" />;
   return (
     <>
-      <SectionCard title={title} note={data.length ? `${data.length} ${data.length === 1 ? "paper" : "papers"}, newest first` : canEdit ? "No papers yet. Add the birth certificate first." : "The school has not added any papers yet."}>
+      <SectionCard title={title} note={data.length ? w(data.length === 1 ? "{{n}} paper" : "{{n}} papers, newest first", { n: data.length }) : canEdit ? "No papers yet. Add the birth certificate first." : w("The school has not added any papers yet.")}>
         {data.length ? (
           <ul className="divide-y border-t">
             {data.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
                 <div className="min-w-0 flex-1 basis-48">
                   <p className="text-sm font-medium break-words">{d.title}</p>
-                  <p className="text-[13px] text-muted-foreground">Added {formatDate(d.createdAt)}</p>
+                  <p className="text-[13px] text-muted-foreground">{w("Added {{date}}", { date: formatDate(d.createdAt) })}</p>
                 </div>
-                <StatusPill tone="neutral">{TYPES[d.docType] ?? "Other paper"}</StatusPill>
+                <StatusPill tone="neutral">{w(TYPES[d.docType] ?? "Other paper")}</StatusPill>
                 <div className="flex gap-2">
-                  <PortalButton aria-label={`Download ${d.title}`} onClick={() => void run(() => apiDownload(`/documents/${d.id}/file`, d.title))}>Download</PortalButton>
+                  <PortalButton aria-label={w("Download {{title}}", { title: d.title })} onClick={() => void run(() => apiDownload(`/documents/${d.id}/file`, d.title))}>{w("Download")}</PortalButton>
                   {canEdit ? <PortalButton aria-label={`Delete ${d.title}`} onClick={() => setRemoving(d)}>Delete</PortalButton> : null}
                 </div>
               </li>
@@ -118,15 +120,16 @@ export function StudentDocuments({ studentId, canEdit, title = "Documents" }: { 
 
 /** Student and parent portal: each child's papers. */
 export function MyDocumentsPage() {
+  const w = useSay();
   const { portal } = useOutletContext<SessionCtx>();
   const children = portal?.children ?? [];
   return (
     <PageStack>
-      <PageTitle title="Documents" summary="Papers the school keeps for you. Ask the school office to add or change one." />
+      <PageTitle title={w("Documents")} summary={w("Papers the school keeps for you. Ask the school office to add or change one.")} />
       {children.length ? (
-        children.map((c) => <StudentDocuments key={c.studentId} studentId={c.studentId} canEdit={false} title={children.length > 1 ? c.name : "Papers"} />)
+        children.map((c) => <StudentDocuments key={c.studentId} studentId={c.studentId} canEdit={false} title={children.length > 1 ? c.name : w("Papers")} />)
       ) : (
-        <PageMessage title="No student is linked to this login" text="Ask the school office to link your child to your account." />
+        <PageMessage title={w("No student is linked to this login")} text={w("Ask the school office to link your child to your account.")} />
       )}
     </PageStack>
   );

@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useAuth } from "@/lib/auth";
 import { apiGet } from "@/lib/api";
 import { MODULE_NAV, navItemForSessionPath, type ModuleNavItem } from "@/lib/modules";
-import { audienceOf, canReachOrg, checkAccess, homePathFor, managesYears, portalHome, portalOf } from "@/lib/access";
+import { audienceOf, canReachOrg, checkAccess, managesYears, portalHome, portalOf } from "@/lib/access";
 import { PageEmpty } from "@/components/page-empty";
 import { iconForSessionPath } from "@/lib/nav-icons";
 
@@ -94,16 +94,8 @@ export function SessionLayout() {
   }, [base, user, modules, t]);
 
   // The phone tab bar holds the few destinations each audience actually returns to.
-  // Families get their own portal surfaces; staff get the daily register work.
   const mobileNav = useMemo(() => {
-    const wanted = isPortalUser
-      ? [
-          audience === "parent" ? "portal/parent" : "portal/student",
-          "my-results",
-          "my-fees",
-          "notices",
-        ]
-      : ["dashboard", "students", "attendance", "fees", "parents", "ops/hr", "ops/payroll", "me/leave"];
+    const wanted = ["dashboard", "students", "attendance", "fees", "parents", "ops/hr", "ops/payroll", "me/leave"];
     const byPath = new Map<string, ShellNavItem>();
     const index = (items: ShellNavItem[]) => {
       for (const item of items) {
@@ -116,7 +108,7 @@ export function SessionLayout() {
       .map((path) => byPath.get(`${base}/${path}`))
       .filter((item): item is ShellNavItem => item != null && !item.locked)
       .slice(0, 4);
-  }, [nav, base, isPortalUser, audience]);
+  }, [nav, base]);
 
   // Students, guardians, teachers and staff have their own portal; the workspace is for admins.
   const ownPortal = portalOf(user);
@@ -124,7 +116,7 @@ export function SessionLayout() {
 
   // Route guard: same rules as the sidebar, so a hidden page can't be opened by URL.
   if (user && routeAccess === "denied") {
-    return <Navigate to={`${base}/${homePathFor(user)}`} replace />;
+    return <Navigate to={`${base}/dashboard`} replace />;
   }
 
   const canPickYear = managesYears(user);
@@ -173,7 +165,7 @@ export function SessionLayout() {
             canReachOrg(user) ? (
               <Button onClick={() => navigate("/org/plan")}>View plans</Button>
             ) : (
-              <Button variant="outline" onClick={() => navigate(`${base}/${homePathFor(user)}`)}>
+              <Button variant="outline" onClick={() => navigate(`${base}/dashboard`)}>
                 Go to home
               </Button>
             )

@@ -1,3 +1,4 @@
+import { useSay } from "@/lib/words";
 import { Children, type ComponentProps, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -96,12 +97,13 @@ export function PageMessage({ title, text, action, alert = false }: { title: str
 }
 
 export function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
+  const w = useSay();
   return (
     <PageMessage
       alert
-      title={`Could not load ${what}`}
-      text="Check your internet connection, then try again."
-      action={<PortalButton main onClick={onRetry}>Try again</PortalButton>}
+      title={w("Could not load {{what}}", { what })}
+      text={w("Check your internet connection, then try again.")}
+      action={<PortalButton main onClick={onRetry}>{w("Try again")}</PortalButton>}
     />
   );
 }

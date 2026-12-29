@@ -1,3 +1,4 @@
+import { useSay } from "@/lib/words";
 import { useState, type FormEvent } from "react";
 import { useOutletContext } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -22,6 +23,7 @@ type Form = { id: string | null; title: string; type: EventType; startDate: stri
 
 /** What is coming up in school, for everyone. Managers can also change it. */
 export function SchoolCalendarPage() {
+  const w = useSay();
   const { schoolId, academicYearId } = useOutletContext<SessionCtx>();
   const canEdit = useAuth().hasPermission("school.academics.manage");
   const { data, error, retry } = useApi<CalendarItem[]>(`/calendar?schoolId=${schoolId}&academicYearId=${academicYearId}`);
@@ -32,7 +34,7 @@ export function SchoolCalendarPage() {
   const [problem, setProblem] = useState<string | null>(null);
   const [removing, setRemoving] = useState<CalendarItem | null>(null);
 
-  if (error) return <LoadError what="the calendar" onRetry={retry} />;
+  if (error) return <LoadError what={w("the calendar")} onRetry={retry} />;
   if (!data) return <PageStack><LoadingBlock className="h-16" /><LoadingBlock className="h-96" /></PageStack>;
 
   const add = (day = now) => { setProblem(null); setForm({ id: null, title: "", type: "HOLIDAY", startDate: day, endDate: day, note: "" }); };
@@ -75,26 +77,26 @@ export function SchoolCalendarPage() {
   return (
     <PageStack>
       <PageTitle
-        title="School calendar"
-        summary={next ? `Next: ${next.title}, ${howSoon(next, now).toLowerCase()}` : "Nothing is coming up this year"}
+        title={w("School calendar")}
+        summary={next ? w("Next: {{title}}, {{when}}", { title: next.title, when: howSoon(next, now).toLowerCase() }) : w("Nothing is coming up this year")}
         action={canEdit ? <PortalButton main onClick={() => add()}>Add a date</PortalButton> : undefined}
       />
       {!data.length ? (
         <PageMessage
-          title="The calendar is empty"
-          text={canEdit ? "Add holidays, meetings and events. Everyone in the school, parents too, will see them here." : "Holidays, exams and events will show here when the school adds them."}
+          title={w("The calendar is empty")}
+          text={canEdit ? "Add holidays, meetings and events. Everyone in the school, parents too, will see them here." : w("Holidays, exams and events will show here when the school adds them.")}
           action={canEdit ? <PortalButton onClick={() => add()}>Add the first date</PortalButton> : undefined}
         />
       ) : (
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <SectionCard title={monthTitle(month)} note={inMonth.length ? `${inMonth.length} ${inMonth.length === 1 ? "date" : "dates"} this month` : "Nothing this month"} className="xl:order-none order-last">
+          <SectionCard title={monthTitle(month)} note={inMonth.length ? w(inMonth.length === 1 ? "{{n}} date this month" : "{{n}} dates this month", { n: inMonth.length }) : w("Nothing this month")} className="xl:order-none order-last">
             <div className="flex gap-2 px-5 pb-4">
-              <PortalButton aria-label="Month before" className="w-11 px-0" onClick={() => setMonth(addMonths(month, -1))}><ChevronLeft /></PortalButton>
-              <PortalButton aria-label="Next month" className="w-11 px-0" onClick={() => setMonth(addMonths(month, 1))}><ChevronRight /></PortalButton>
-              {month !== now.slice(0, 7) ? <PortalButton onClick={() => setMonth(now.slice(0, 7))}>This month</PortalButton> : null}
+              <PortalButton aria-label={w("Month before")} className="w-11 px-0" onClick={() => setMonth(addMonths(month, -1))}><ChevronLeft /></PortalButton>
+              <PortalButton aria-label={w("Next month")} className="w-11 px-0" onClick={() => setMonth(addMonths(month, 1))}><ChevronRight /></PortalButton>
+              {month !== now.slice(0, 7) ? <PortalButton onClick={() => setMonth(now.slice(0, 7))}>{w("This month")}</PortalButton> : null}
             </div>
             <table className="hidden w-full table-fixed border-t text-sm sm:table">
-              <thead><tr>{DAYS.map((d) => <th key={d} scope="col" className="px-2 py-2 text-left text-xs font-medium text-muted-foreground">{d}</th>)}</tr></thead>
+              <thead><tr>{DAYS.map((d) => <th key={d} scope="col" className="px-2 py-2 text-left text-xs font-medium text-muted-foreground">{w(d)}</th>)}</tr></thead>
               <tbody>
                 {monthWeeks(month).map((week, i) => (
                   <tr key={i}>
@@ -104,9 +106,9 @@ export function SchoolCalendarPage() {
                           <>
                             <span className={cn("inline-grid size-6 place-items-center rounded-full text-xs tabular-nums", day === now ? "bg-primary font-semibold text-primary-foreground" : "text-muted-foreground")}>{Number(day.slice(8))}</span>
                             {onDay(data, day).slice(0, 2).map((e) => (
-                              <span key={e.id} title={`${EVENT_LABEL[e.type]}: ${e.title}`} className={cn("mt-1 block truncate rounded px-1.5 py-0.5 text-xs", e.type === "HOLIDAY" ? "bg-success-soft text-success-foreground" : e.type === "EXAM" ? "bg-warning-soft text-warning-foreground" : "bg-neutral-soft text-neutral-foreground")}>{e.title}</span>
+                              <span key={e.id} title={`${w(EVENT_LABEL[e.type])}: ${e.title}`} className={cn("mt-1 block truncate rounded px-1.5 py-0.5 text-xs", e.type === "HOLIDAY" ? "bg-success-soft text-success-foreground" : e.type === "EXAM" ? "bg-warning-soft text-warning-foreground" : "bg-neutral-soft text-neutral-foreground")}>{e.title}</span>
                             ))}
-                            {onDay(data, day).length > 2 ? <span className="mt-0.5 block px-1.5 text-xs text-muted-foreground">{onDay(data, day).length - 2} more</span> : null}
+                            {onDay(data, day).length > 2 ? <span className="mt-0.5 block px-1.5 text-xs text-muted-foreground">{w("{{n}} more", { n: onDay(data, day).length - 2 })}</span> : null}
                           </>
                         ) : null}
                       </td>
@@ -123,7 +125,7 @@ export function SchoolCalendarPage() {
                       <p className="text-sm font-medium">{e.title}</p>
                       <p className="text-[13px] text-muted-foreground">{whenText(e)}{e.note ? `. ${e.note}` : ""}</p>
                     </div>
-                    <StatusPill tone={TONE[e.type]}>{EVENT_LABEL[e.type]}</StatusPill>
+                    <StatusPill tone={TONE[e.type]}>{w(EVENT_LABEL[e.type])}</StatusPill>
                     {canEdit && !e.fixed ? (
                       <div className="flex gap-2">
                         <PortalButton aria-label={`Edit ${e.title}`} onClick={() => edit(e)}>Edit</PortalButton>
@@ -135,7 +137,7 @@ export function SchoolCalendarPage() {
               </ul>
             ) : null}
           </SectionCard>
-          <SectionCard title="Coming up" note={coming.length ? "The next dates, soonest first" : "No more dates this year"}>
+          <SectionCard title={w("Coming up")} note={coming.length ? w("The next dates, soonest first") : w("No more dates this year")}>
             <ul className="divide-y border-t">
               {coming.slice(0, 6).map((e) => (
                 <li key={e.id} className="flex items-start justify-between gap-3 px-5 py-3">
@@ -143,7 +145,7 @@ export function SchoolCalendarPage() {
                     <p className="text-sm font-medium">{e.title}</p>
                     <p className="text-[13px] text-muted-foreground">{whenText(e)}. {howSoon(e, now)}</p>
                   </div>
-                  <StatusPill tone={TONE[e.type]}>{EVENT_LABEL[e.type]}</StatusPill>
+                  <StatusPill tone={TONE[e.type]}>{w(EVENT_LABEL[e.type])}</StatusPill>
                 </li>
               ))}
             </ul>

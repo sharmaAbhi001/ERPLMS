@@ -1,3 +1,4 @@
+import { SkipLink } from "@/components/route-a11y";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -115,9 +116,7 @@ export function PortalShell({
 
   return (
     <div className="portal-frame flex h-svh overflow-hidden">
-      <a href="#page" className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-[8px] focus:bg-frame-logo focus:px-4 focus:py-2 focus:text-frame-logo-text">
-        Skip to page
-      </a>
+      <SkipLink />
       <aside className="hidden w-[236px] shrink-0 flex-col lg:flex">
         <div className="flex h-[72px] shrink-0 items-center px-4">{brandBlock}</div>
         <nav aria-label="Main menu" className="flex-1 overflow-y-auto px-3 pt-2 pb-6">
@@ -152,7 +151,7 @@ export function PortalShell({
         <main
           id="page"
           ref={page}
-          tabIndex={-1}
+          tabIndex={0}
           className="min-h-0 flex-1 overflow-y-auto rounded-t-[20px] portal-page outline-none lg:mr-3 lg:mb-3 lg:rounded-[20px]"
         >
           <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-7">{children}</div>
@@ -244,10 +243,11 @@ function AccountMenu() {
   return (
     <>
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" />} aria-label={`Account: ${name}`}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" />}>
         <span className="flex size-8 items-center justify-center rounded-full border border-frame-control-border bg-frame-control text-xs font-semibold text-frame-control-text">
           {initials(name)}
         </span>
+        <span className="sr-only">{t("app.account")}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
         <DropdownMenuGroup>

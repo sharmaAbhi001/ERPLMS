@@ -1387,7 +1387,7 @@ export function PayrollPage() {
               <TableBody>
                 {runs.map((r) => (
                   <TableRow key={r.id} className="cursor-pointer" onClick={() => setSelected(r.id)}>
-                    <TableCell className="font-medium">{monthLabel(r.periodKey)}</TableCell>
+                    <TableCell className="font-medium"><button type="button" className="rounded-sm text-left underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{monthLabel(r.periodKey)}</button></TableCell>
                     <TableCell>
                       <StatusBadge tone={runTone(r.status)}>{runLabel(r.status)}</StatusBadge>
                     </TableCell>

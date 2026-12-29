@@ -1,6 +1,6 @@
 # ERPLMS: the whole application
 
-Written on 29 December 2026 from the code itself. Related files: `CHANGES.md` (what changed and why), `REMAINING_FEATURES.md` (what the PRD still asks for), `ERPLMS_Master_PRD_v2.md` (the plan).
+Written on 29 December 2026 from the code itself. Related files: `CHANGES.md` (what changed and why), `ACCESSIBILITY.md` (how easy it is to use, and what is left), `REMAINING_FEATURES.md` (what the PRD still asks for), `ERPLMS_Master_PRD_v2.md` (the plan).
 
 ## 1. What it is
 
@@ -28,8 +28,8 @@ Everyone signs in on the same page and lands in the portal for their role. A per
 | Owner | `/org` | Organization owner, admin and office staff | Compare schools and act on problems |
 | School workspace | `/s/{school}/a/{year}` | School admin, coordinator, accountant, HR manager, receptionist | Daily school work; the menu shows only what the role allows |
 | Staff | `/staff` | Teacher, librarian, other staff | Own classes or library desk, plus own leave, payslips and books |
-| Parent | `/parent` | Parents | Their children's results, fees, timetable and notices |
-| Student | `/student` | Students | Own results, fees, timetable, learning and books |
+| Parent | `/parent` | Parents | Each child's day, attendance, fees and online payment, results, homework, timetable, documents, books and notices |
+| Student | `/student` | Students | Own day, attendance, homework, lessons, quizzes, results, fees, timetable, documents, books and notices |
 | Public | `/login`, `/forgot-password`, `/o/{name}/login`, `/pay/{token}` | Anyone | Sign in, reset password, pay a plan invoice |
 
 ### Pages in the owner portal
@@ -176,4 +176,7 @@ Nearly everything left in phases 2 to 5 needs new database tables.
 - There are two kinds of Razorpay account: the platform's own for subscriptions (Super Admin, Billing) and one per school for fees (owner, school page).
 - Razorpay has been tested only with a stand-in. Try it with test keys before taking real money. Refunds in the app do not send money back through Razorpay.
 - Uploaded files are on the server's own disk (`UPLOAD_DIR`), so they need their own backup.
+- Hindi covers sign in and the parent and student portals. About 40 staff, owner and Super Admin screens are English only (`ACCESSIBILITY.md`).
+- Parents cannot report an absence or ask for leave yet; it needs a new table.
+- A student can take a quiz as often as they like; there is no limit to set.
 - A signed-out device can keep working until its 15-minute token ends.

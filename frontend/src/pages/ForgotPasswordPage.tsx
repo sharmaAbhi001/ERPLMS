@@ -1,3 +1,4 @@
+import { useSay } from "@/lib/words";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CircleAlert, Mail } from "lucide-react";
@@ -64,6 +65,7 @@ function useCountdown(seconds: number) {
  * never lingers in component state while the new password is being typed.
  */
 export function ForgotPasswordPage({ orgMode = false }: { orgMode?: boolean }) {
+  const w = useSay();
   const { orgSlug } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -189,31 +191,25 @@ export function ForgotPasswordPage({ orgMode = false }: { orgMode?: boolean }) {
   return (
     <AuthLayout brand={brand}>
       <div className="mb-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-balance">{TITLE[step]}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-balance">{w(TITLE[step])}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {step === "request" && "Enter the email you sign in with. We will send a one-time code to it."}
+          {step === "request" && w("Enter the email you sign in with. We will send a one-time code to it.")}
           {step === "verify" && (
             <>
-              We sent it to <span className="font-medium text-foreground">{maskedEmail}</span>.{" "}
-              {expiresIn > 0 ? (
-                <>
-                  It works for another <span className="tabular-nums">{formatCountdown(expiresIn)}</span>.
-                </>
-              ) : (
-                "It has expired. Send a new one to continue."
-              )}
+              {w("We sent it to {{email}}.", { email: maskedEmail })}{" "}
+              <span className="tabular-nums">{expiresIn > 0 ? w("It works for another {{time}}.", { time: formatCountdown(expiresIn) }) : w("It has expired. Send a new one to continue.")}</span>
             </>
           )}
           {step === "reset" &&
-            "Use at least 8 characters, with a letter and a number. Your other devices will be signed out."}
-          {step === "done" && "Sign in with your new password. Your other devices have been signed out."}
+            w("Use at least 8 characters, with a letter and a number. Your other devices will be signed out.")}
+          {step === "done" && w("Sign in with your new password. Your other devices have been signed out.")}
         </p>
       </div>
 
       {shownError ? (
         <Alert variant="destructive" className="mb-5">
           <CircleAlert />
-          <AlertDescription>{shownError}</AlertDescription>
+          <AlertDescription>{w(shownError)}</AlertDescription>
         </Alert>
       ) : null}
 
@@ -225,7 +221,7 @@ export function ForgotPasswordPage({ orgMode = false }: { orgMode?: boolean }) {
             void sendCode(email, false);
           }}
         >
-          <FormField label="Email address" htmlFor="reset-email" error={fieldErrors.email}>
+          <FormField label={w("Email address")} htmlFor="reset-email" error={fieldErrors.email}>
             <div className="relative">
               <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -243,7 +239,7 @@ export function ForgotPasswordPage({ orgMode = false }: { orgMode?: boolean }) {
           </FormField>
           <Button type="submit" size="lg" disabled={submitting || !email} className="h-10 w-full">
             {submitting ? <Spinner data-icon="inline-start" /> : null}
-            {submitting ? "Sending…" : "Send code"}
+            {submitting ? w("Sending…") : w("Send code")}
           </Button>
         </form>
       ) : null}
@@ -251,7 +247,7 @@ export function ForgotPasswordPage({ orgMode = false }: { orgMode?: boolean }) {
       {step === "verify" ? (
         <div className="grid gap-5">
           <InputOTP
-            aria-label="One-time code"
+            aria-label={w("One-time code")}
             maxLength={otpLength}
             value={otp}
             onChange={setOtp}
@@ -266,7 +262,7 @@ export function ForgotPasswordPage({ orgMode = false }: { orgMode?: boolean }) {
           </InputOTP>
 
           <p role="status" className="text-sm text-muted-foreground empty:hidden">
-            {notice}
+            {notice ? w(notice) : null}
           </p>
 
           <Button
@@ -277,7 +273,7 @@ export function ForgotPasswordPage({ orgMode = false }: { orgMode?: boolean }) {
             onClick={() => void verifyCode(otp)}
           >
             {submitting ? <Spinner data-icon="inline-start" /> : null}
-            {submitting ? "Verifying…" : "Verify code"}
+            {submitting ? w("Checking…") : w("Check code")}
           </Button>
 
           <div className="flex items-center justify-between gap-3 text-sm">
@@ -287,7 +283,7 @@ export function ForgotPasswordPage({ orgMode = false }: { orgMode?: boolean }) {
               disabled={submitting || resendIn > 0}
               onClick={() => void sendCode(email, true)}
             >
-              {resendIn > 0 ? `Send a new code in ${formatCountdown(resendIn)}` : "Send a new code"}
+              {resendIn > 0 ? w("Send a new code in {{time}}", { time: formatCountdown(resendIn) }) : w("Send a new code")}
             </button>
             <button
               type="button"
@@ -299,7 +295,7 @@ export function ForgotPasswordPage({ orgMode = false }: { orgMode?: boolean }) {
                 setNotice(null);
               }}
             >
-              Change email
+              {w("Change email")}
             </button>
           </div>
         </div>
@@ -307,7 +303,7 @@ export function ForgotPasswordPage({ orgMode = false }: { orgMode?: boolean }) {
 
       {step === "reset" ? (
         <form className="grid gap-5" onSubmit={submitNewPassword}>
-          <FormField label="New password" htmlFor="reset-new-password" error={fieldErrors.newPassword}>
+          <FormField label={w("New password")} htmlFor="reset-new-password" error={fieldErrors.newPassword}>
             <PasswordInput
               id="reset-new-password"
               required
@@ -318,7 +314,7 @@ export function ForgotPasswordPage({ orgMode = false }: { orgMode?: boolean }) {
               className="h-10"
             />
           </FormField>
-          <FormField label="Confirm new password" htmlFor="reset-confirm-password">
+          <FormField label={w("New password again")} htmlFor="reset-confirm-password">
             <PasswordInput
               id="reset-confirm-password"
               required
@@ -335,14 +331,14 @@ export function ForgotPasswordPage({ orgMode = false }: { orgMode?: boolean }) {
             disabled={submitting || !newPassword || !confirmPassword || Boolean(passwordProblem)}
           >
             {submitting ? <Spinner data-icon="inline-start" /> : null}
-            {submitting ? "Updating…" : "Update password"}
+            {submitting ? w("Saving…") : w("Save password")}
           </Button>
         </form>
       ) : null}
 
       {step === "done" ? (
         <Button size="lg" className="h-10 w-full" onClick={() => navigate(loginPath, { replace: true })}>
-          Go to sign in
+          {w("Go to sign in")}
         </Button>
       ) : (
         <Link
@@ -350,7 +346,7 @@ export function ForgotPasswordPage({ orgMode = false }: { orgMode?: boolean }) {
           to={loginPath}
         >
           <ArrowLeft className="size-4" />
-          Back to sign in
+          {w("Back to sign in")}
         </Link>
       )}
     </AuthLayout>

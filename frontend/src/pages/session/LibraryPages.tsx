@@ -804,7 +804,7 @@ function Catalogue({
               {data.items.map((i) => (
                 <TableRow key={i.id} className="cursor-pointer" onClick={() => setOpenId(i.id)}>
                   <TableCell>
-                    <p className="max-w-80 truncate font-medium">{i.title}</p>
+                    <button type="button" className="block max-w-80 truncate rounded-sm font-medium text-left underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{i.title}</button>
                     <p className="max-w-80 truncate text-xs text-muted-foreground">
                       {[i.author, i.isbn && `ISBN ${i.isbn}`].filter(Boolean).join(" · ") || "—"}
                     </p>

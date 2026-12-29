@@ -363,7 +363,7 @@ export function ResultsPage() {
             <TableSkeleton rows={6} cols={6} avatar />
           ) : rows.length ? (
             <div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" role="region" aria-label="Marks table" tabIndex={0}>
                 <table className="w-full min-w-max border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-border bg-muted/50 text-left text-xs tracking-wide text-muted-foreground uppercase">
@@ -567,7 +567,7 @@ function RankMedal({ rank }: { rank: number }) {
           ? "bg-destructive-soft/60 text-destructive"
           : "text-muted-foreground";
   return (
-    <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums", tone)}>
+    <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums", tone)}>
       {rank}
     </span>
   );

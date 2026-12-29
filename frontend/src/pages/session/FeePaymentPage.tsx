@@ -198,7 +198,7 @@ function CellBadge({ cell }: { cell: Cell | null | undefined }) {
   return (
     <div
       className={cn(
-        "inline-flex min-w-[4.5rem] flex-col items-center rounded-md px-2 py-1 text-[11px] leading-tight",
+        "inline-flex min-w-[4.5rem] flex-col items-center rounded-md px-2 py-1 text-xs leading-tight",
         statusTone(cell.status),
       )}
       title={`Paid ${formatMoney(cell.amountPaid)} / Due ${formatMoney(cell.amountDue)} · Left ${formatMoney(remain)}`}
@@ -761,7 +761,7 @@ export function FeePaymentPage() {
                       {canCollect && s.exam && s.exam.remaining > 0 ? (
                         <button
                           type="button"
-                          className="text-[11px] font-medium text-primary hover:underline"
+                          className="text-xs font-medium text-primary hover:underline"
                           onClick={() => {
                             setExamTarget(s);
                             setAmount(String(s.exam!.remaining));
@@ -1020,7 +1020,7 @@ export function FeePaymentPage() {
                       </div>
                       <div className="flex items-center gap-2">
                         {h.examOnly ? (
-                          <span className="rounded-full bg-info-soft px-2 py-0.5 text-[10px] font-medium text-info-foreground">
+                          <span className="rounded-full bg-info-soft px-2 py-0.5 text-xs font-medium text-info-foreground">
                             Exam
                           </span>
                         ) : null}
@@ -1139,7 +1139,7 @@ function Legend({ className, label }: { className: string; label: string }) {
 function LedgerFigure({ label, value, tone }: { label: string; value: number; tone?: string }) {
   return (
     <div className="rounded-lg bg-muted/50 px-3 py-2">
-      <p className="text-[11px] text-muted-foreground">{label}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
       <p className={cn("text-sm font-semibold tabular-nums", tone)}>₹{formatMoney(value)}</p>
     </div>
   );

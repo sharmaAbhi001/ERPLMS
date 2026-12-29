@@ -10,7 +10,8 @@ import {
   AppError,
 } from "../../common";
 import { prisma } from "../../infrastructure/prisma/prisma.client";
-import { assertEnrollmentActor, assertSchoolAccess } from "../../common/schoolAccess";
+import { assertEnrollmentActor, assertSchoolAccess, isPortalActor } from "../../common/schoolAccess";
+import type { AuthUser } from "../../types/express";
 
 const courseSchema = z.object({
   schoolId: z.number().int().positive(),
@@ -21,6 +22,16 @@ const courseSchema = z.object({
   description: z.string().optional(),
 });
 
+/** Schoolwork is done by the student (or entered by a teacher), and only in a course they are in. */
+async function assertDoesWork(user: AuthUser, enrollmentId: number, course: { id: number; schoolId: number }) {
+  await assertSchoolAccess(user, course.schoolId);
+  const enrollment = await assertEnrollmentActor(user, enrollmentId, course.schoolId, "school.lms.manage");
+  if (isPortalActor(user) && enrollment.student.userId !== user.id) throw new AppError("Only the student can do this", 403);
+  const inCourse = await prisma.lmsEnrollment.findUnique({ where: { courseId_studentEnrollmentId: { courseId: course.id, studentEnrollmentId: enrollmentId } } });
+  if (!inCourse) throw new AppError("Not enrolled in this course", 400);
+  return inCourse;
+}
+
 class LmsController {
   listCourses = async (req: Request, res: Response) => {
     const schoolId = Number(req.query.schoolId);
@@ -29,6 +40,10 @@ class LmsController {
       where: {
         schoolId,
         ...(req.query.academicYearId ? { academicYearId: Number(req.query.academicYearId) } : {}),
+        // A student or parent sees only the courses their family is in.
+        ...(isPortalActor(req.user!)
+          ? { enrollments: { some: { studentEnrollment: { student: { OR: [{ userId: req.user!.id }, { parentStudents: { some: { parent: { userId: req.user!.id } } } }] } } } } }
+          : {}),
       },
       include: { modules: { include: { lessons: true } }, _count: { select: { enrollments: true } } },
       orderBy: { createdAt: "desc" },
@@ -124,22 +139,7 @@ class LmsController {
       include: { module: { include: { course: true } } },
     });
     if (!lesson) throw new AppError("Lesson not found", 404);
-    await assertSchoolAccess(req.user!, lesson.module.course.schoolId);
-    await assertEnrollmentActor(
-      req.user!,
-      body.studentEnrollmentId,
-      lesson.module.course.schoolId,
-      "school.lms.manage",
-    );
-    const enrollment = await prisma.lmsEnrollment.findUnique({
-      where: {
-        courseId_studentEnrollmentId: {
-          courseId: lesson.module.courseId,
-          studentEnrollmentId: body.studentEnrollmentId,
-        },
-      },
-    });
-    if (!enrollment) throw new AppError("Not enrolled in this course", 400);
+    const enrollment = await assertDoesWork(req.user!, body.studentEnrollmentId, lesson.module.course);
     const data = await prisma.lmsLessonProgress.upsert({
       where: { enrollmentId_lessonId: { enrollmentId: enrollment.id, lessonId: lesson.id } },
       create: {
@@ -175,7 +175,7 @@ class LmsController {
       .object({
         assignmentId: z.number().int().positive(),
         studentEnrollmentId: z.number().int().positive(),
-        content: z.string().optional(),
+        content: z.string().trim().min(1, "Write your answer first").max(20_000),
       })
       .parse(req.body);
     const assignment = await prisma.lmsAssignment.findUnique({
@@ -183,13 +183,11 @@ class LmsController {
       include: { course: true },
     });
     if (!assignment) throw new AppError("Assignment not found", 404);
-    await assertSchoolAccess(req.user!, assignment.course.schoolId);
-    await assertEnrollmentActor(
-      req.user!,
-      body.studentEnrollmentId,
-      assignment.course.schoolId,
-      "school.lms.manage",
-    );
+    await assertDoesWork(req.user!, body.studentEnrollmentId, assignment.course);
+    const before = await prisma.lmsAssignmentSubmission.findUnique({
+      where: { assignmentId_studentEnrollmentId: { assignmentId: body.assignmentId, studentEnrollmentId: body.studentEnrollmentId } },
+    });
+    if (before?.status === "GRADED") throw new AppError("This is already marked, so it cannot be changed", 409);
     const data = await prisma.lmsAssignmentSubmission.upsert({
       where: {
         assignmentId_studentEnrollmentId: {
@@ -253,18 +251,10 @@ class LmsController {
       .parse(req.body);
     const quiz = await prisma.lmsQuiz.findUnique({ where: { id: body.quizId }, include: { course: true } });
     if (!quiz) throw new AppError("Quiz not found", 404);
-    await assertSchoolAccess(req.user!, quiz.course.schoolId);
-    await assertEnrollmentActor(
-      req.user!,
-      body.studentEnrollmentId,
-      quiz.course.schoolId,
-      "school.lms.manage",
-    );
+    await assertDoesWork(req.user!, body.studentEnrollmentId, quiz.course);
     const questions = quiz.questions as Array<{ correctIndex: number }>;
-    let score = 0;
-    questions.forEach((q, i) => {
-      if (body.answers[i] === q.correctIndex) score += 1;
-    });
+    const right = questions.map((q, i) => body.answers[i] === q.correctIndex);
+    const score = right.filter(Boolean).length;
     const data = await prisma.lmsQuizAttempt.create({
       data: {
         quizId: quiz.id,
@@ -274,7 +264,7 @@ class LmsController {
         maxScore: questions.length,
       },
     });
-    return sendSuccess(res, data, "Attempt recorded", 201);
+    return sendSuccess(res, { ...data, right }, "Attempt recorded", 201);
   };
 
   myCourses = async (req: Request, res: Response) => {

@@ -6,6 +6,29 @@ What was changed, for which feature. Newest first. Everything is on the `main` b
 
 ---
 
+## 29 December 2026, third part: family portals and accessibility
+
+No database change.
+
+### Parent and student portals
+- **What:** a new home page answers "what is happening today, what needs attention, what comes next". New pages: Attendance (month view and each day missed) and Learning (lessons, homework and quizzes). The student hands in work; the parent sees it but cannot do it for them. A parent with several children picks one, and the choice stays from page to page.
+- **Language:** every page of both portals, sign in and forgot password are in Hindi and English.
+- **Safety:** a family sees only its own child. Quiz answers and teachers' private notes are never sent. Marked homework cannot be changed. A notice for one class goes only to that class; before, every family saw it.
+- **Where:** `frontend/src/pages/family/`, `frontend/src/components/portal/child.tsx`, `backend/src/modules/portal/family.ts`, `backend/src/modules/lms/lms.routes.ts`, `backend/src/modules/me/me.routes.ts`, `backend/test/family.db.test.ts`
+
+### Easier to use for everyone
+- **What:** readable colours, names on all fields and buttons, keyboard use, page names read aloud. The measured result and what is left are in `ACCESSIBILITY.md`.
+- **Where:** `frontend/src/components/route-a11y.tsx`, `form-field.tsx`, `ui/date-picker.tsx`, `frontend/src/lib/words.ts`, `frontend/src/locales/hi-words.json`
+
+### People at one school no longer signed out together
+- **What:** one internet address could reload pages only 30 times in 15 minutes, and a school shares one address. The limit is now 3,000. Wrong passwords keep their own strict limit.
+- **Where:** `backend/src/common/rateLimit.ts`
+
+### Class names
+- **What:** "Class 10 10A" is now "Class 10A" in the portals, library and fee reminders.
+
+---
+
 ## 29 December 2026, second part
 
 ### Two separate Razorpay accounts

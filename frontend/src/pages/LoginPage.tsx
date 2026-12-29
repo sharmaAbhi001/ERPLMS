@@ -1,3 +1,4 @@
+import { useSay } from "@/lib/words";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { CircleAlert, LogIn, Mail } from "lucide-react";
@@ -20,6 +21,7 @@ import {
 } from "@/lib/remember-login";
 
 export function LoginPage({ orgMode = false }: { orgMode?: boolean }) {
+  const w = useSay();
   const { orgSlug } = useParams();
   const { login, user, loading } = useAuth();
   const navigate = useNavigate();
@@ -57,7 +59,7 @@ export function LoginPage({ orgMode = false }: { orgMode?: boolean }) {
       }
       navigate(redirectPathForUser(loggedIn), { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Login failed");
+      setError(w(err instanceof ApiError ? err.message : "Could not sign in. Try again."));
     } finally {
       setSubmitting(false);
     }
@@ -74,7 +76,7 @@ export function LoginPage({ orgMode = false }: { orgMode?: boolean }) {
         {brand.loading ? (
           <Skeleton className="h-8 w-64" />
         ) : (
-          <h1 className="text-2xl font-semibold tracking-tight text-balance">Sign in to {brand.name}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-balance">{w("Sign in to {{name}}", { name: brand.name })}</h1>
         )}
       </div>
 
@@ -86,7 +88,7 @@ export function LoginPage({ orgMode = false }: { orgMode?: boolean }) {
           </Alert>
         ) : null}
 
-        <FormField label="Email address" htmlFor="login-email">
+        <FormField label={w("Email address")} htmlFor="login-email">
           <div className="relative">
             <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -102,14 +104,14 @@ export function LoginPage({ orgMode = false }: { orgMode?: boolean }) {
           </div>
         </FormField>
 
-        <FormField label="Password" htmlFor="login-password">
+        <FormField label={w("Password")} htmlFor="login-password">
           <PasswordInput
             id="login-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
-            placeholder="Enter your password"
+            placeholder={w("Enter your password")}
             className="h-10"
           />
         </FormField>
@@ -124,26 +126,26 @@ export function LoginPage({ orgMode = false }: { orgMode?: boolean }) {
                 if (!next) clearRememberedLogin(rememberScope);
               }}
             />
-            Remember me
+            {w("Remember me")}
           </label>
           <Link to={forgotHref} className="text-sm font-medium text-primary hover:underline">
-            Forgot password?
+            {w("Forgot password?")}
           </Link>
         </div>
 
         <Button type="submit" size="lg" disabled={submitting} className="h-10 w-full">
           {submitting ? <Spinner data-icon="inline-start" /> : <LogIn data-icon="inline-start" />}
-          {submitting ? "Signing in…" : "Sign in"}
+          {submitting ? w("Signing in…") : w("Sign in")}
         </Button>
       </form>
 
       <p className="mt-8 text-sm text-muted-foreground">
-        Need an account? Ask your school office.
+        {w("Need an account? Ask your school office.")}
         {orgMode ? (
           <>
             {" "}
             <Link className="font-medium text-primary hover:underline" to="/login">
-              Sign in to a different school
+              {w("Sign in to a different school")}
             </Link>
           </>
         ) : null}

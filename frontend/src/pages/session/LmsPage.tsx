@@ -278,7 +278,7 @@ export function LmsPage() {
 function Figure({ icon: Icon, label, value }: { icon: typeof Layers; label: string; value: number }) {
   return (
     <div className="border-r border-border px-2 py-3 last:border-r-0">
-      <p className="flex items-center justify-center gap-1 text-[11px] text-muted-foreground">
+      <p className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
         <Icon className="size-3" />
         {label}
       </p>

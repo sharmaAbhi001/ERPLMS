@@ -66,14 +66,6 @@ export function portalHome(portal: Portal) {
   return `/${portal}/home`;
 }
 
-/** First page an account should land on inside a session. */
-export function homePathFor(user: AuthUser | null): string {
-  const a = audienceOf(user);
-  if (a === "parent") return "portal/parent";
-  if (a === "student") return "portal/student";
-  return "dashboard";
-}
-
 /** True when the user only has the `.assigned` (my classes) form of an area, not the wide one. */
 export function isAssignedOnly(user: AuthUser | null, area: "students" | "attendance" | "exams" | "fees"): boolean {
   if (!user || user.isSuperAdmin) return false;

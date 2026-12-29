@@ -1,8 +1,9 @@
 import type { Request, Response } from "express";
 import { Router } from "express";
-import { asyncHandler, authenticate, sendSuccess, AppError } from "../../common";
+import { asyncHandler, authenticate, requireModule, sendSuccess, AppError } from "../../common";
 import { prisma } from "../../infrastructure/prisma/prisma.client";
 import { assertSchoolAccess, resolveOwnStudentIds } from "../../common/schoolAccess";
+import { attendance, day, learning } from "./family";
 
 function resolvePortalSchoolId(user: { schoolId: number | null }, querySchoolId: unknown) {
   if (user.schoolId) return user.schoolId;
@@ -41,13 +42,7 @@ class PortalController {
       const children = parent?.parentStudents ?? [];
       const enrollmentIds = children.flatMap((c) => c.student.enrollments.map((e) => e.id));
       const studentIds = children.map((c) => c.student.id);
-      const [dues, notices, results, boardResults] = await Promise.all([
-        prisma.feeDue.findMany({ where: { studentEnrollmentId: { in: enrollmentIds } } }),
-        prisma.notice.findMany({
-          where: { schoolId, publishedAt: { not: null } },
-          orderBy: { createdAt: "desc" },
-          take: 8,
-        }),
+      const [results, boardResults] = await Promise.all([
         prisma.examResult.findMany({
           where: {
             resultStatus: "PUBLISHED",
@@ -66,7 +61,7 @@ class PortalController {
       ]);
       return sendSuccess(
         res,
-        { role: "PARENT", children, dues, notices, results, boardResults },
+        { role: "PARENT", children, results, boardResults },
         "Parent portal",
       );
     }
@@ -82,35 +77,16 @@ class PortalController {
         },
       });
       const enrollment = student?.enrollments[0];
-      const [timetable, dues, results, notices] = await Promise.all([
-        enrollment
-          ? prisma.timetable.findFirst({
-              where: {
-                schoolId: enrollment.schoolId,
-                academicYearId: enrollment.academicYearId,
-                classId: enrollment.classId,
-                sectionId: enrollment.sectionId,
+      const results = enrollment
+        ? await prisma.examResult.findMany({
+            where: { resultStatus: "PUBLISHED", submission: { studentEnrollmentId: enrollment.id } },
+            include: {
+              submission: {
+                include: { exam: { include: { term: true, class: true } }, examPaper: true },
               },
-              include: { entries: { include: { period: true, subject: true, teacher: true } } },
-            })
-          : null,
-        enrollment ? prisma.feeDue.findMany({ where: { studentEnrollmentId: enrollment.id } }) : [],
-        enrollment
-          ? prisma.examResult.findMany({
-              where: { resultStatus: "PUBLISHED", submission: { studentEnrollmentId: enrollment.id } },
-              include: {
-                submission: {
-                  include: { exam: { include: { term: true, class: true } }, examPaper: true },
-                },
-              },
-            })
-          : [],
-        prisma.notice.findMany({
-          where: { schoolId, publishedAt: { not: null } },
-          take: 8,
-          orderBy: { createdAt: "desc" },
-        }),
-      ]);
+            },
+          })
+        : [];
       const boardResults = student
         ? await prisma.boardResult.findMany({
             where: { studentId: student.id, publishedAt: { not: null } },
@@ -119,7 +95,7 @@ class PortalController {
         : [];
       return sendSuccess(
         res,
-        { role: "STUDENT", student, enrollment, timetable, dues, results, notices, boardResults },
+        { role: "STUDENT", student, enrollment, results, boardResults },
         "Student portal",
       );
     }
@@ -177,5 +153,8 @@ class PortalController {
 const c = new PortalController();
 const router = Router();
 router.get("/home", authenticate, asyncHandler(c.home));
+router.get("/day", authenticate, asyncHandler(day));
+router.get("/attendance", authenticate, requireModule("ATTENDANCE"), asyncHandler(attendance));
+router.get("/learning", authenticate, requireModule("LMS"), asyncHandler(learning));
 router.get("/session", authenticate, asyncHandler(c.session));
 export const portalRoutes = router;

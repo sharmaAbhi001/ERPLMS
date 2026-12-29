@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Building2, LayoutDashboard, Lock, type LucideIcon } from "lucide-react";
 import { AppShell, type ShellNavItem } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,6 @@ export type PortalNavItem = {
 };
 
 const AUDIENCE: Record<Portal, Audience> = { student: "student", parent: "parent", staff: "staff" };
-const TITLE: Record<Portal, string> = { student: "Student portal", parent: "Parent portal", staff: "Staff portal" };
 
 function LoadingShell() {
   return (
@@ -40,6 +40,7 @@ function LoadingShell() {
 
 export function PortalLayout({ portal, items }: { portal: Portal; items: PortalNavItem[] }) {
   const { user, setSessionContext } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const [ctx, setCtx] = useState<PortalContext | null>(null);
@@ -84,13 +85,13 @@ export function PortalLayout({ portal, items }: { portal: Portal; items: PortalN
     () =>
       visible.map((item) => ({
         to: `${base}/${item.path}`,
-        label: item.label,
+        label: portal === "staff" ? item.label : t(`family.nav.${item.path}`, { defaultValue: item.label }),
         icon: item.icon,
         group: item.group,
         locked: item.locked,
         end: item.path === "home",
       })),
-    [visible, base],
+    [visible, base, portal, t],
   );
   const mobileNav = useMemo(
     () => nav.filter((n, i) => visible[i].mobile && !n.locked).slice(0, 5),
@@ -130,7 +131,7 @@ export function PortalLayout({ portal, items }: { portal: Portal; items: PortalN
   return (
     <AppShell
       brand={ctx?.school?.schoolName ?? user.school?.schoolName ?? "School"}
-      subtitle={`${TITLE[portal]}${ctx?.academicYear ? ` · ${ctx.academicYear.academicYear}` : ""}`}
+      subtitle={`${t(`portal.${portal}`)}${ctx?.academicYear ? ` ${ctx.academicYear.academicYear}` : ""}`}
       nav={nav}
       mobileNav={mobileNav}
       extraHeader={orgButton}
