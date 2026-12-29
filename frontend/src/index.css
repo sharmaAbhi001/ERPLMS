@@ -1,0 +1,427 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-success-soft: var(--success-soft);
+  --color-warning-soft: var(--warning-soft);
+  --color-info-soft: var(--info-soft);
+  --color-mint: var(--mint);
+  --color-mint-foreground: var(--mint-foreground);
+  --color-panel: var(--panel);
+  --color-panel-foreground: var(--panel-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-heading: var(--font-sans);
+  --font-sans: 'Geist Variable', sans-serif;
+  /* Handwriting with Devanagari support; attendance register on sign-in only. */
+  --font-hand: 'Kalam', cursive;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* Mint green theme. Hex reference in comments; values are oklch to match Tailwind v4. */
+  --radius: 0.625rem;
+  --background: oklch(0.973 0 0); /* #F6F6F6 */
+  --foreground: oklch(0.238 0.027 175.1); /* #10231E */
+  --card: oklch(1 0 0); /* #FFFFFF */
+  --card-foreground: oklch(0.238 0.027 175.1);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.238 0.027 175.1);
+  --primary: oklch(0.369 0.063 175.9); /* #0E4A3E */
+  --primary-foreground: oklch(1 0 0); /* #FFFFFF */
+  --secondary: oklch(0.938 0.042 125); /* #E4F0D2 */
+  --secondary-foreground: oklch(0.238 0.027 175.1); /* #10231E */
+  --muted: oklch(0.973 0 0); /* #F6F6F6 */
+  --muted-foreground: oklch(0.467 0.027 171.8); /* #4B5F58 */
+  --accent: oklch(0.938 0.042 125); /* #E4F0D2 hover background */
+  --accent-foreground: oklch(0.238 0.027 175.1);
+  /* Mint highlight (active menu, logo box). Text on it is always #0A2E26, never white. */
+  --mint: oklch(0.716 0.122 174.9); /* #34BC9F */
+  --mint-foreground: oklch(0.273 0.043 175.3); /* #0A2E26 */
+  /* Deep green brand panel on login and public pages. */
+  --panel: oklch(0.369 0.063 175.9); /* #0E4A3E */
+  --panel-foreground: oklch(0.959 0.012 170.3); /* #EAF4F0 */
+  /* Status: base = strong colour, foreground = text, soft = background. */
+  --destructive: oklch(0.505 0.19 27.5); /* #B91C1C */
+  --destructive-foreground: oklch(1 0 0);
+  --destructive-soft: oklch(0.936 0.031 17.7); /* #FEE2E2 */
+  --success: oklch(0.527 0.137 150.1); /* #15803D */
+  --success-foreground: oklch(0.527 0.137 150.1);
+  --success-soft: oklch(0.962 0.043 156.7); /* #DCFCE7 */
+  --warning: oklch(0.488 0.1 84.4); /* #7A5A00 */
+  --warning-foreground: oklch(0.488 0.1 84.4);
+  --warning-soft: oklch(0.947 0.056 99.7); /* #F6EFC4 */
+  --info: oklch(0.5 0.119 242.7); /* #0369A1 */
+  --info-foreground: oklch(0.5 0.119 242.7);
+  --info-soft: oklch(0.951 0.025 236.8); /* #E0F2FE */
+  --border: oklch(0.937 0.008 157.1); /* #E6ECE8 */
+  --input: oklch(0.937 0.008 157.1);
+  --ring: oklch(0.369 0.063 175.9); /* #0E4A3E */
+  --chart-1: oklch(0.716 0.122 174.9); /* #34BC9F main */
+  --chart-2: oklch(0.938 0.042 125); /* #E4F0D2 empty part */
+  --chart-3: oklch(0.369 0.063 175.9); /* #0E4A3E */
+  --chart-4: oklch(0.83 0.09 175); /* light mint */
+  --chart-5: oklch(0.467 0.027 171.8); /* #4B5F58 */
+  --sidebar: oklch(1 0 0); /* #FFFFFF */
+  --sidebar-foreground: oklch(0.238 0.027 175.1);
+  --sidebar-primary: oklch(0.716 0.122 174.9); /* #34BC9F */
+  --sidebar-primary-foreground: oklch(0.273 0.043 175.3); /* #0A2E26 */
+  --sidebar-accent: oklch(0.938 0.042 125); /* #E4F0D2 hover */
+  --sidebar-accent-foreground: oklch(0.238 0.027 175.1);
+  --sidebar-border: oklch(0.937 0.008 157.1);
+  --sidebar-ring: oklch(0.369 0.063 175.9);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.dark {
+  --background: oklch(0.213 0.027 174.4); /* #0A1D18 */
+  --foreground: oklch(0.959 0.012 170.3); /* #EAF4F0 */
+  --card: oklch(0.27 0.035 177.1); /* #112C26 */
+  --card-foreground: oklch(0.959 0.012 170.3);
+  --popover: oklch(0.27 0.035 177.1);
+  --popover-foreground: oklch(0.959 0.012 170.3);
+  --primary: oklch(0.764 0.119 175.6); /* #4CCBAF */
+  --primary-foreground: oklch(0.273 0.043 175.3); /* #0A2E26 */
+  --secondary: oklch(0.342 0.043 176.8); /* #1D4038 */
+  --secondary-foreground: oklch(0.959 0.012 170.3);
+  --muted: oklch(0.342 0.043 176.8); /* #1D4038 */
+  --muted-foreground: oklch(0.79 0.034 172.6); /* #A5C2B8 */
+  --accent: oklch(0.342 0.043 176.8);
+  --accent-foreground: oklch(0.959 0.012 170.3);
+  --mint: oklch(0.716 0.122 174.9);
+  --mint-foreground: oklch(0.273 0.043 175.3);
+  --panel: oklch(0.27 0.035 177.1); /* #112C26 */
+  --panel-foreground: oklch(0.959 0.012 170.3);
+  --destructive: oklch(0.808 0.103 19.6); /* #FCA5A5 */
+  --destructive-foreground: oklch(0.336 0.096 23.9); /* #5F1D1D */
+  --destructive-soft: oklch(0.336 0.096 23.9);
+  --success: oklch(0.8 0.182 151.7); /* #4ADE80 */
+  --success-foreground: oklch(0.8 0.182 151.7);
+  --success-soft: oklch(0.343 0.067 156.6); /* #14432A */
+  --warning: oklch(0.837 0.164 84.4); /* #FBBF24 */
+  --warning-foreground: oklch(0.837 0.164 84.4);
+  --warning-soft: oklch(0.324 0.064 64.7); /* #4A2C0A */
+  --info: oklch(0.828 0.101 230.3); /* #7DD3FC */
+  --info-foreground: oklch(0.828 0.101 230.3);
+  --info-soft: oklch(0.356 0.076 241.6); /* #0C4060 */
+  --border: oklch(0.371 0.045 177.9); /* #234840 */
+  --input: oklch(0.371 0.045 177.9);
+  --ring: oklch(0.764 0.119 175.6); /* #4CCBAF */
+  --chart-1: oklch(0.764 0.119 175.6); /* #4CCBAF */
+  --chart-2: oklch(0.369 0.042 176.9); /* #25473F */
+  --chart-3: oklch(0.86 0.07 175);
+  --chart-4: oklch(0.6 0.1 175);
+  --chart-5: oklch(0.79 0.034 172.6); /* #A5C2B8 */
+  --sidebar: oklch(0.27 0.035 177.1); /* #112C26 */
+  --sidebar-foreground: oklch(0.959 0.012 170.3);
+  --sidebar-primary: oklch(0.716 0.122 174.9); /* #34BC9F */
+  --sidebar-primary-foreground: oklch(0.273 0.043 175.3); /* #0A2E26 */
+  --sidebar-accent: oklch(0.342 0.043 176.8); /* #1D4038 */
+  --sidebar-accent-foreground: oklch(0.959 0.012 170.3);
+  --sidebar-border: oklch(0.371 0.045 177.9);
+  --sidebar-ring: oklch(0.764 0.119 175.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+@layer base {
+  html {
+    /* Anchor jumps and in-page scrolls glide instead of snapping. */
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    /* Removes the grey flash Android paints over every tap target. */
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /*
+   * Touch scrolling inside the app shell.
+   *
+   * `overscroll-contain` stops a fling inside a table or a sheet from dragging the
+   * whole page (and, in a PWA, triggering pull-to-refresh) once it hits the end.
+   */
+  main,
+  [data-slot="scroll-area-viewport"] {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Slim, theme-aware scrollbars -- desktop only; phones draw their own overlay. */
+  @media (pointer: fine) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background-color: var(--border);
+      border: 3px solid transparent;
+      border-radius: 9999px;
+      background-clip: content-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: var(--muted-foreground);
+    }
+  }
+
+  /* Numbers in tables and marksheets must not jitter as they update. */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/*
+ * Shimmer loading placeholder. A soft highlight sweeps across the muted block so a
+ * loading page reads as "content is coming" rather than a broken empty grid.
+ */
+@keyframes skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@layer components {
+  .skeleton-shimmer {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--muted);
+  }
+  .skeleton-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in oklch, var(--background) 70%, transparent) 50%,
+      transparent 100%
+    );
+    animation: skeleton-shimmer 1.5s ease-in-out infinite;
+  }
+  .dark .skeleton-shimmer::after {
+    background-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      oklch(1 0 0 / 6%) 50%,
+      transparent 100%
+    );
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton-shimmer::after {
+      animation: none;
+    }
+  }
+}
+
+/* Attendance register illustration on the sign-in page. */
+@keyframes register-write {
+  from {
+    clip-path: inset(-20% 100% -20% 0);
+  }
+  to {
+    clip-path: inset(-20% -20% -20% 0);
+  }
+}
+
+@layer components {
+  .register {
+    --register-rule: color-mix(in oklch, var(--primary) 24%, transparent);
+    --register-line: 2.5rem;
+    --register-cell: 2.5rem;
+    background-color: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+  .register-compact {
+    --register-line: 2.125rem;
+    --register-cell: 2.375rem;
+  }
+  .register-print {
+    color: var(--muted-foreground);
+  }
+  .register-row {
+    display: flex;
+    width: max-content;
+    height: var(--register-line);
+    border-bottom: 1px solid var(--register-rule);
+  }
+  .register-head {
+    height: 2.75rem;
+    border-top: 1px solid var(--register-rule);
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+  }
+  .register-row > * {
+    align-items: center;
+    flex-shrink: 0;
+    border-right: 1px solid var(--register-rule);
+  }
+  .register-roll {
+    display: flex;
+    justify-content: center;
+    width: 3rem;
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+  }
+  .register-name {
+    display: flex;
+    width: 9.5rem;
+    padding-inline: 0.75rem;
+    white-space: nowrap;
+  }
+  .register-compact .register-name {
+    width: 8.75rem;
+  }
+  .register-day {
+    justify-content: center;
+    width: var(--register-cell);
+  }
+  .register-sunday {
+    background-color: color-mix(in oklch, var(--primary) 9%, transparent);
+  }
+  .register-today {
+    background-color: color-mix(in oklch, var(--mint) 38%, transparent);
+    color: var(--secondary-foreground);
+  }
+  .register-mark {
+    animation: register-write 180ms ease-out both;
+    animation-delay: calc(350ms + var(--row) * 70ms);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .register-mark {
+      animation: none;
+    }
+  }
+}
+
+/*
+ * Print: a report card should come out as a document, not a screenshot of the app.
+ * The chrome (sidebar, header, tab bar, controls) is dropped and cards are flattened
+ * to plain bordered blocks so they do not waste toner or break across pages.
+ */
+@media print {
+  [data-slot="sidebar-wrapper"],
+  [data-slot="sidebar"],
+  [data-slot="sidebar-container"],
+  header[class*="sticky"],
+  nav[aria-label="Primary"] {
+    display: none !important;
+  }
+
+  html,
+  body,
+  #root,
+  main,
+  [data-slot="sidebar-inset"] {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  main {
+    padding: 0 !important;
+  }
+
+  article,
+  section,
+  [data-slot="card"] {
+    break-inside: avoid;
+    box-shadow: none !important;
+    background: #fff !important;
+  }
+
+  /* A collapsed term would otherwise print as a heading with no marks under it. */
+  [data-slot="collapsible-content"] {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  [data-slot="collapsible-content"][hidden] {
+    display: block !important;
+  }
+
+  a[href]::after {
+    content: "";
+  }
+}
