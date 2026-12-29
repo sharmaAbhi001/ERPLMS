@@ -1,4 +1,4 @@
-import { Award, BookMarked, CalendarDays, GraduationCap, IndianRupee, Library, Megaphone } from "lucide-react";
+import { Award, BookMarked, CalendarDays, CalendarRange, FileText, GraduationCap, IndianRupee, Library, Megaphone } from "lucide-react";
 import { PortalLayout, type PortalNavItem } from "@/components/layouts/PortalLayout";
 
 /** /student: a student's own portal. Every page shows only their own records. */
@@ -9,6 +9,8 @@ export const STUDENT_NAV: PortalNavItem[] = [
   { path: "lms", label: "Learning", icon: BookMarked, module: "LMS", group: "learning" },
   { path: "library", label: "My books", icon: Library, module: "LIBRARY", group: "learning" },
   { path: "my-fees", label: "Fees", icon: IndianRupee, module: "FEES", group: "finance", mobile: true },
+  { path: "calendar", label: "Calendar", icon: CalendarRange, module: "CORE", group: "overview" },
+  { path: "documents", label: "Documents", icon: FileText, module: "CORE", group: "overview" },
   { path: "notices", label: "Notices", icon: Megaphone, module: "COMMUNICATION", group: "overview", mobile: true },
 ];
 

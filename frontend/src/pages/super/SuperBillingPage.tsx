@@ -64,7 +64,7 @@ export function SuperBillingPage() {
       <PageHeader
         icon={PAGE_ICONS.org}
         title="Billing"
-        description="Platform invoices and mock payment links. Razorpay provider can replace mock later."
+        description="Plan invoices and their payment links."
       />
       <NativeSelect className="max-w-xs" value={status} onChange={(e) => setStatus(e.target.value)}>
         <option value="">All statuses</option>

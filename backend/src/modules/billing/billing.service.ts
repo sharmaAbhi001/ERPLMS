@@ -7,6 +7,7 @@ import { activateOrgPlan } from "../../common/entitlements";
 import { assertOrgAccess, getUserOrgId } from "../../common/tenant";
 import { config } from "../../config";
 import type { AuthUser } from "../../types/express";
+import { razorpay } from "../../infrastructure/razorpay/razorpay.client";
 import { getPaymentProvider } from "./payment-provider";
 
 /**
@@ -150,7 +151,14 @@ export class BillingService {
     );
 
     const provider = getPaymentProvider();
-    const created = await provider.createPaymentLink(invoice);
+    let created;
+    try {
+      created = await provider.createPaymentLink(invoice);
+    } catch (error) {
+      // Nobody could pay it, so it must not stay open.
+      await prisma.billingInvoice.update({ where: { id: invoice.id }, data: { status: "VOID" } });
+      throw error;
+    }
     const paymentLink = await prisma.billingPaymentLink.create({
       data: {
         invoiceId: invoice.id,
@@ -232,47 +240,7 @@ export class BillingService {
       throw new AppError("Payment link expired", 400);
     }
 
-    const paidAt = new Date();
-    await prisma.$transaction(async (tx) => {
-      await tx.billingPaymentLink.update({
-        where: { id: link.id },
-        data: { status: "PAID" },
-      });
-      await tx.billingInvoice.update({
-        where: { id: link.invoiceId },
-        data: { status: "PAID", paidAt },
-      });
-      await tx.billingPayment.create({
-        data: {
-          invoiceId: link.invoiceId,
-          paymentLinkId: link.id,
-          provider: link.provider,
-          providerPaymentId: `mock_pay_${link.id}_${Date.now()}`,
-          amount: link.invoice.amount,
-          status: "PAID",
-          paidAt,
-          rawPayload: { source: "mock", token },
-        },
-      });
-    });
-
-    await activateOrgPlan({
-      organizationId: link.invoice.organizationId,
-      planId: link.invoice.planId,
-      durationDays: link.invoice.durationDays,
-      notes: `Paid via invoice ${link.invoice.invoiceNumber}`,
-    });
-
-    await writeAuditLog({
-      action: "BILLING_INVOICE_PAID",
-      entityType: "BillingInvoice",
-      entityId: link.invoiceId,
-      organizationId: link.invoice.organizationId,
-      metadata: {
-        provider: link.provider,
-        invoiceNumber: link.invoice.invoiceNumber,
-      },
-    });
+    await this.settleLink(link.id, `mock_pay_${link.id}_${Date.now()}`, { source: "mock" });
 
     const invoice = await prisma.billingInvoice.findUnique({
       where: { id: link.invoiceId },
@@ -285,6 +253,31 @@ export class BillingService {
     return { invoice, alreadyPaid: false };
   }
 
+  /** Marks the invoice paid and starts the plan. Safe when the same news arrives twice. */
+  async settleLink(linkId: number, providerPaymentId: string, rawPayload: Prisma.InputJsonObject) {
+    const link = await prisma.billingPaymentLink.findUniqueOrThrow({ where: { id: linkId }, include: { invoice: true } });
+    const paidAt = new Date();
+    const first = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.billingPaymentLink.updateMany({ where: { id: linkId, status: { not: "PAID" } }, data: { status: "PAID" } });
+      if (!claimed.count) return false;
+      await tx.billingInvoice.update({ where: { id: link.invoiceId }, data: { status: "PAID", paidAt } });
+      await tx.billingPayment.create({
+        data: { invoiceId: link.invoiceId, paymentLinkId: linkId, provider: link.provider, providerPaymentId, amount: link.invoice.amount, status: "PAID", paidAt, rawPayload },
+      });
+      return true;
+    });
+
+    // If the server stopped between the two steps, Razorpay's next try still starts the plan.
+    const { organizationId, planId, durationDays, invoiceNumber } = link.invoice;
+    const notes = `Paid via invoice ${invoiceNumber}`;
+    if (first || !(await prisma.organizationSubscription.findFirst({ where: { organizationId, notes }, select: { id: true } }))) {
+      await activateOrgPlan({ organizationId, planId, durationDays, notes });
+    }
+    if (first) {
+      await writeAuditLog({ action: "BILLING_INVOICE_PAID", entityType: "BillingInvoice", entityId: link.invoiceId, organizationId, metadata: { provider: link.provider, invoiceNumber } });
+    }
+  }
+
   async voidInvoice(actor: AuthUser, invoiceId: number) {
     const invoice = await prisma.billingInvoice.findUnique({
       where: { id: invoiceId },
@@ -293,6 +286,9 @@ export class BillingService {
     if (invoice.status === "PAID" || invoice.status === "COMPLIMENTARY") {
       throw new AppError("Cannot void a paid invoice", 400);
     }
+    // Close it at Razorpay first, or the customer could still pay a cancelled invoice.
+    const open = await prisma.billingPaymentLink.findMany({ where: { invoiceId, status: "PENDING", provider: "RAZORPAY" } });
+    for (const link of open) if (link.providerRef) await razorpay.cancelPaymentLink(config.razorpay, link.providerRef);
     const updated = await prisma.billingInvoice.update({
       where: { id: invoiceId },
       data: { status: "VOID" },

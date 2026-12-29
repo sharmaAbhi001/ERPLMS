@@ -27,6 +27,8 @@ export type AuthedRequest = Request & {
 declare global {
   namespace Express {
     interface Request {
+      /** The exact bytes received, kept only for payment webhooks. */
+      rawBody?: Buffer;
       user?: AuthUser;
       accessContext?: {
         organizationId?: number;

@@ -71,8 +71,9 @@ class MeController {
         orderBy: [{ academicYear: { startDate: "desc" } }, { id: "desc" }],
       });
       const preferred =
-        (user.academicYearId && enrollments.find((e) => e.academicYearId === user.academicYearId)) ||
+        // The current year first: the year in the token stays behind when a new year starts.
         enrollments.find((e) => e.academicYear.isCurrent) ||
+        (user.academicYearId && enrollments.find((e) => e.academicYearId === user.academicYearId)) ||
         enrollments.find((e) => e.status === "ACTIVE") ||
         enrollments[0];
       academicYearId = preferred?.academicYearId ?? null;

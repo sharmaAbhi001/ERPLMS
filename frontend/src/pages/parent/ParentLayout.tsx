@@ -1,4 +1,4 @@
-import { Award, BookMarked, CalendarDays, House, IndianRupee, Library, Megaphone } from "lucide-react";
+import { Award, BookMarked, CalendarDays, CalendarRange, FileText, House, IndianRupee, Library, Megaphone } from "lucide-react";
 import { PortalLayout, type PortalNavItem } from "@/components/layouts/PortalLayout";
 
 /** /parent: a guardian's portal, scoped to their linked children. */
@@ -9,6 +9,8 @@ export const PARENT_NAV: PortalNavItem[] = [
   { path: "my-fees", label: "Fees & receipts", icon: IndianRupee, module: "FEES", group: "finance", mobile: true },
   { path: "library", label: "Library books", icon: Library, module: "LIBRARY", group: "learning" },
   { path: "lms", label: "Learning", icon: BookMarked, module: "LMS", group: "learning" },
+  { path: "calendar", label: "Calendar", icon: CalendarRange, module: "CORE", group: "overview" },
+  { path: "documents", label: "Documents", icon: FileText, module: "CORE", group: "overview" },
   { path: "notices", label: "Notices", icon: Megaphone, module: "COMMUNICATION", group: "overview", mobile: true },
 ];
 

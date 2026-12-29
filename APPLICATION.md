@@ -94,12 +94,14 @@ The Super Admin can switch one module on or off for one school.
 | Module | Built today | API |
 |---|---|---|
 | Academics | Years, terms, classes, sections, subjects | `/academics`, `/subjects` |
-| Students | Admission with parent login, directory, promotion, one-student page | `/students` |
+| Move to next year | Moves every class up in one go; undo until the year starts | `/year-move` |
+| Calendar | Holidays, exams, meetings, events | `/calendar` |
+| Students | Admission with parent login, directory, promotion, one-student page, documents | `/students`, `/documents` |
 | Parents | Accounts, several children per parent | `/parents` |
-| Teachers and staff | Directory, class and subject assignment | `/teachers`, `/staff` |
+| Teachers and staff | Teachers grouped by subject, class and subject assignment, staff directory | `/teachers`, `/staff` |
 | Attendance | Daily register per section with lock; families are told about an absence | `/attendance` |
 | Timetable | Periods, builder, teacher clash check | `/timetable` |
-| Fees | Class fee plans, monthly dues, part payments, receipts, refunds, concessions, reports, overdue reminders | `/fees` |
+| Fees | Class fee plans, monthly dues, part payments, receipts, refunds, concessions, late fees, discounts, online payment, reports, overdue reminders | `/fees`, `/payments` (Razorpay) |
 | Exams | Exams, papers, marks entry, publishing, report cards, board results | `/exams` |
 | Learning | Courses, lessons (text), assignments, quizzes, progress | `/lms` |
 | Notices | School notices and the bell inbox | `/notices` |
@@ -141,7 +143,7 @@ No SMS, WhatsApp or email is sent for these. Email is used only for password res
 | Starting roles | `backend/prisma/role-templates.ts` |
 | Plans and modules | `backend/src/common/entitlements.ts` |
 | Messages, activity record, events | `backend/src/common/notify.ts`, `audit.ts` and `activity.ts`, `events.ts` |
-| Tables (94) | `backend/prisma/schema.prisma` |
+| Tables (103) | `backend/prisma/schema.prisma` |
 
 ## 9. Running and testing
 
@@ -158,7 +160,7 @@ The backend tests that need data run only when `TEST_DATABASE_URL` points to a *
 | Phase | Content | State |
 |---|---|---|
 | 1. Access and safety | Portals, roles, permission limits, devices, activity record | Mostly done. Left: two-step sign-in, security events, approval for refunds |
-| 2. Complete the ERP | Messages, reminders, owner reports | Partly done. Left: calendar, document upload, transfers, late fees and discounts, question bank and online exams, online fee payment, SMS and WhatsApp |
+| 2. Complete the ERP | Messages, reminders, owner reports, calendar, documents, late fees, discounts, online payment, move to next year | Mostly done. Left: transfer between schools, question bank and online exams, SMS and WhatsApp (provider not chosen yet) |
 | 3. Learning | Videos and files, time tracking, live classes | Basics only |
 | 4. Apps | Mobile apps, parent and teacher chat | Web portals only |
 | 5. Insight | Teacher page, trends, approval workflows | Owner comparison done |
@@ -171,5 +173,6 @@ Nearly everything left in phases 2 to 5 needs new database tables.
 
 - Two migration files (`20260811000000_multi_tenant_phase1` and `20260811010000_production_rbac`) start with a hidden character that makes `prisma migrate deploy` fail on an **empty** database.
 - `SUPER_ADMIN_PASSWORD` falls back to a known default if it is not set. Set it before going live.
-- Razorpay is not finished: plan invoices cannot be paid online with it yet.
+- Razorpay has been tested only with a stand-in. Try it with test keys before taking real money. Refunds in the app do not send money back through Razorpay.
+- Uploaded files are on the server's own disk (`UPLOAD_DIR`), so they need their own backup.
 - A signed-out device can keep working until its 15-minute token ends.

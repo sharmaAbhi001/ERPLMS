@@ -1,5 +1,6 @@
 import { createApp } from "./app";
 import { config } from "./config";
+import { applyAllLateFees } from "./modules/fees/late-fees";
 import { prisma } from "./infrastructure/prisma/prisma.client";
 import {
   connectRedis,
@@ -31,6 +32,11 @@ const bootstrap = async () => {
   app.listen(config.port, () => {
     console.log(`ERPLMS backend listening on http://localhost:${config.port}`);
   });
+
+  // Late fees grow with the calendar, not with a click. Safe to repeat.
+  const chargeLateFees = () => void applyAllLateFees().catch((err) => console.warn("Late fees failed", err));
+  setTimeout(chargeLateFees, 60_000).unref();
+  setInterval(chargeLateFees, 6 * 60 * 60_000).unref();
 
   const shutdown = async (signal: string) => {
     console.log(`${signal} received, shutting down...`);

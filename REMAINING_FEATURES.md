@@ -40,7 +40,7 @@ Each item gives the PRD section and what is missing. **Partial** means part of i
 
 ### Students (PRD §16.1)
 - [ ] **Student transfer** between schools, and transfer certificates.
-- [ ] **Student documents: upload and manage.** The table exists and is read in Student 360, but there is no upload API.
+- [x] **Student documents: upload and manage**, and open them in the parent and student portals.
 - [ ] **Full student history** across years.
 
 ### Teachers (PRD §16.3)
@@ -50,7 +50,7 @@ Each item gives the PRD section and what is missing. **Partial** means part of i
 
 ### Academics (PRD §16.4)
 - [ ] **Curriculum** (syllabus and topics per subject and class).
-- [ ] **Academic calendar** (holidays, events, exam dates).
+- [x] **Academic calendar** (holidays, events, exam dates).
 
 ### Attendance (PRD §16.5)
 - [ ] **Subject-wise / period-wise attendance.** Only daily attendance per section exists.
@@ -58,12 +58,12 @@ Each item gives the PRD section and what is missing. **Partial** means part of i
 - [x] **Absence alerts** to parents, in the app. SMS and WhatsApp still need a provider.
 
 ### Fees (PRD §17)
-- [ ] **Scholarships**
-- [ ] **Sibling discounts**
-- [ ] **Custom discount rules**
-- [ ] **Late fees** (automatic penalty after the due date)
+- [x] **Scholarships** (as a discount)
+- [x] **Sibling discounts**
+- [x] **Custom discount rules**
+- [x] **Late fees** (automatic penalty after the due date)
 - [ ] **Payment links for school fees** (links exist only for SaaS billing)
-- [ ] **UPI / payment gateway** for fees, and **finishing Razorpay** for SaaS billing (it is a stub today)
+- [x] **Razorpay** for fees and for SaaS billing. Still to do: a trial with real test keys, and refunds through Razorpay.
 - [x] **Fee reminders** in the app, sent by the accountant with one button. Sending them on a schedule is still to do.
 - [ ] **Collection analytics and financial forecasting**
 - [x] **Screens for concessions and refunds** (on the fee payment page)
@@ -182,7 +182,7 @@ Basics exist for all five modules. Still to do:
 
 1. **Security and entitlement gaps** (Phase 1). These are small, and the rest builds on them.
 2. **Communication engine + domain events everywhere.** Notifications, analytics, Student 360 and AI all depend on events.
-3. **Exams: questions and online exams**, and **fee extras** (late fees, discounts, payment gateway). These sell to schools now.
+3. **Exams: questions and online exams**, which sell to schools now. The fee extras are done.
 4. **LMS resources and tracking**, then **analytics drill-down** and **Teacher 360**.
 5. **AI gateway with tools and role-limited context**, then the role assistants.
 6. **Mobile apps** and the remaining **operations** depth.

@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import { config } from "../../config";
 import { AppError } from "../../common/AppError";
+import { razorpay, toPaise } from "../../infrastructure/razorpay/razorpay.client";
 import type { BillingInvoice } from "../../generated/prisma";
 
 export type PaymentLinkCreateResult = {
@@ -32,25 +33,31 @@ export class MockPaymentProvider implements PaymentProvider {
   }
 }
 
-/**
- * Placeholder for Razorpay Payment Links. Not implemented yet.
- *
- * This deliberately fails loudly rather than falling back to a mock link. The old
- * fallback minted a MOCK-style token but labelled it RAZORPAY, so selecting the
- * "real" provider still produced a link that `mockPay` would settle for free.
- * An unimplemented payment provider must never look like a working one.
- */
+/** Razorpay Payment Links, paid into the platform's own account. The webhook settles them. */
 export class RazorpayPaymentProvider implements PaymentProvider {
   readonly name = "RAZORPAY" as const;
 
   async createPaymentLink(
-    _invoice: BillingInvoice & { plan?: { planName: string } },
+    invoice: BillingInvoice & { plan?: { planName: string } },
   ): Promise<PaymentLinkCreateResult> {
-    throw new AppError(
-      "Razorpay is not configured. Set BILLING_PROVIDER=mock for non-production use, " +
-        "or finish the Razorpay integration before issuing invoices.",
-      501,
-    );
+    const { keyId, keySecret, webhookSecret } = config.razorpay;
+    if (!keyId || !keySecret || !webhookSecret) {
+      throw new AppError("Razorpay is not set up. Add RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET on the server.", 503);
+    }
+    const link = await razorpay.createPaymentLink(config.razorpay, {
+      amount: toPaise(Number(invoice.amount)),
+      currency: "INR",
+      reference_id: invoice.invoiceNumber,
+      description: `${invoice.plan?.planName ?? "Plan"}, invoice ${invoice.invoiceNumber}`,
+      customer: {
+        ...(invoice.billingName ? { name: invoice.billingName } : {}),
+        ...(invoice.billingPhone ? { contact: invoice.billingPhone } : {}),
+        ...(invoice.billingEmail ? { email: invoice.billingEmail } : {}),
+      },
+      notify: { sms: false, email: false },
+      ...(invoice.dueAt ? { expire_by: Math.floor(invoice.dueAt.getTime() / 1000) } : {}),
+    });
+    return { url: link.short_url, providerRef: link.id, publicToken: randomBytes(24).toString("base64url"), provider: "RAZORPAY" };
   }
 }
 

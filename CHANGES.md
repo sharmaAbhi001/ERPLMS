@@ -2,7 +2,40 @@
 
 What was changed, for which feature. Newest first. Everything is on the `main` branch.
 
-**Database:** none of this work changed a table. It has been run only on local test databases. See "To do on the live database" at the end.
+**Database:** the newest group of changes needs 9 new tables. No existing table is altered. They exist only on local test databases until the update is run on the live one. See "To do on the live database" at the end.
+
+---
+
+## 29 December 2026, second part
+
+### Move to next year
+- **What:** Students > Move to next year. The next class for every section is filled in already. Mark who stays back, press Prepare, then Start. Prepare can be undone until the year starts. Teacher assignments, class teachers and fee plans are copied. The last class finishes school. Parents still see fees left from the year before.
+- **Where:** `backend/src/modules/year-move/`, `frontend/src/pages/session/YearMovePage.tsx`
+
+### Teachers by subject
+- **What:** the Teachers page groups teachers under each subject. A teacher belongs to one school and can have several subjects, chosen when adding them or later. Assigning a class also adds the subject.
+- **Where:** `backend/src/modules/teachers/`, `frontend/src/pages/session/TeachersPage.tsx`
+
+### School calendar
+- **What:** holidays, exams, meetings and events, in every portal. Exam dates appear by themselves. The attendance page says when the day is a holiday.
+- **Where:** `backend/src/modules/calendar/`, `frontend/src/pages/shared/SchoolCalendarPage.tsx`
+
+### Student documents
+- **What:** the school uploads files on the student's page. The student and parents can open them and nobody else outside the school can.
+- **Where:** `backend/src/modules/documents/`, `frontend/src/pages/shared/StudentDocuments.tsx`
+
+### Late fees and discounts
+- **What:** Late fees and discounts page. A late fee is added by itself after the days the school allows, up to a limit, and can be removed for one student with a reason. Discounts can be for brothers and sisters, scholarships or any group, and come off the fees by themselves.
+- **Where:** `backend/src/modules/fees/late-fees.ts`, `discounts.ts`, `frontend/src/pages/session/FeeRulesPage.tsx`
+
+### Online payment with Razorpay
+- **What:** parents can pay fees online and get a receipt. The owner connects each school's own Razorpay account on the school page. The secret is stored encrypted. Plan invoices can also be paid through Razorpay. Tested with a stand-in for Razorpay, not with the real service.
+- **Where:** `backend/src/infrastructure/razorpay/`, `backend/src/modules/fees/online-fees.ts`, `backend/src/modules/payments/`, `frontend/src/pages/session/PayOnline.tsx`, `frontend/src/pages/org/OnlinePayments.tsx`
+- **Limit:** a refund recorded in the app does not send money back. Do that in Razorpay as well.
+
+### Fixes found on the way
+- Concessions were missing from the dues shown on the payment page. They are now taken off.
+- Promoted and graduated students with unpaid fees now stay in the payment list and reminders.
 
 ---
 
@@ -71,4 +104,7 @@ What was changed, for which feature. Newest first. Everything is on the `main` b
 1. **Roles.** Existing schools do not have the three new roles, and plain Staff keep their old wide access, until this is run in `backend/`:
    - `npx tsx prisma/apply-role-update.ts` shows what would change and writes nothing.
    - `npx tsx prisma/apply-role-update.ts --apply` makes the change. It leaves alone any Staff role a school has customised, and lists people who should move to a new role.
-2. No migration is needed for anything above.
+2. **New tables.** The second part of 29 December needs `backend/prisma/migrations/20261229180000_calendar_discounts_online_fees`. It creates 9 tables and fills one of them (teacher subjects) from the current class assignments. Run `npx prisma migrate deploy` in `backend/`. Until then the new pages say "This is not ready yet", and the older pages keep working.
+3. **Razorpay.** Set `PAYMENT_KEYS_SECRET` on the server (a long random text; keep it, because saved keys cannot be read without it). Then the owner connects the school on its page and adds the webhook address shown there in Razorpay, for the event `payment.captured`.
+4. **Plan invoices through Razorpay** (optional). Set `BILLING_PROVIDER=razorpay`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`, and add the webhook `/api/payments/razorpay/plans` for the event `payment_link.paid`.
+5. **Uploaded files** are kept in the server folder set by `UPLOAD_DIR`. Use a folder that is backed up and is not wiped on each release.

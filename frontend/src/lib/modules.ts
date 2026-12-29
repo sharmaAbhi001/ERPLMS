@@ -75,8 +75,15 @@ export const MODULE_NAV: ModuleNavItem[] = [
         path: "fees/reports",
         permission: ["school.fees.read", "school.fees.read.assigned"],
       },
+      {
+        code: "FEES",
+        labelKey: "nav.feeRules",
+        path: "fees/rules",
+        permission: "school.fees.read",
+      },
     ],
   },
+  { code: "CORE", labelKey: "nav.calendar", path: "calendar", group: "overview", audience: EVERYONE },
   { code: "TIMETABLE", labelKey: "nav.timetable", path: "timetable", permission: "school.timetable.read", group: "academics" },
   { code: "ATTENDANCE", labelKey: "nav.attendance", path: "attendance", permission: ["school.attendance.read", "school.attendance.read.assigned"], group: "academics" },
   { code: "EXAMS", labelKey: "nav.exams", path: "exams", permission: ["school.exams.read", "school.exams.read.assigned"], group: "academics" },
@@ -105,6 +112,7 @@ export const MODULE_NAV: ModuleNavItem[] = [
 
 /** Routes that exist but are not in the sidebar; they inherit their parent's gates. */
 const EXTRA_ROUTES: ModuleNavItem[] = [
+  { code: "STUDENTS", labelKey: "nav.yearMove", path: "year-move", permission: "school.academics.manage" },
   { code: "FEES", labelKey: "nav.fees", path: "fees/categories", permission: "school.fees.read" },
   { code: "FEES", labelKey: "nav.fees", path: "fees/invoices", permission: "school.fees.read" },
   { code: "TIMETABLE", labelKey: "nav.timetable", path: "timetable/periods", permission: "school.timetable.read" },

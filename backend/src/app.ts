@@ -18,7 +18,15 @@ export const createApp = () => {
       credentials: true,
     }),
   );
-  app.use(express.json({ limit: "8mb" }));
+  app.use(
+    express.json({
+      limit: "8mb",
+      // Razorpay signs the exact bytes it sent, so those routes keep them.
+      verify: (req, _res, buf) => {
+        if (req.url?.startsWith("/api/payments/")) (req as express.Request).rawBody = buf;
+      },
+    }),
+  );
   app.use(express.urlencoded({ extended: true }));
   app.use(cookieParser());
   // No static mount for UPLOAD_DIR. It holds raw import files full of student PII,

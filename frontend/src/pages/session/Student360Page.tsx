@@ -32,6 +32,9 @@ import { GradeBadge } from "@/components/results/grade-badge";
 import { ScoreRing } from "@/components/results/score-ring";
 import { cgpaFromTerms, gradeTone, groupResultsByTerm, overallFromTerms, type BoardResult, type ExamResultRow } from "@/lib/results";
 import { formatINR, initials } from "@/lib/format";
+import { useAuth } from "@/lib/auth";
+import { StudentDocuments } from "@/pages/shared/StudentDocuments";
+import { StudentLateFee } from "./StudentLateFee";
 import type { SessionCtx } from "./session-ctx";
 import { cn } from "@/lib/utils";
 
@@ -68,6 +71,7 @@ function label(value?: string | null) {
 export function Student360Page() {
   const { schoolId, academicYearId } = useOutletContext<SessionCtx>();
   const { studentId } = useParams();
+  const { hasPermission } = useAuth();
   const { t } = useTranslation();
   const [data, setData] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -218,13 +222,20 @@ export function Student360Page() {
         </div>
       )}
 
+      {enrollment?.id && !feesHidden && hasPermission("school.fees.read") ? <StudentLateFee schoolId={schoolId} enrollmentId={enrollment.id} name={studentName} /> : null}
+
       <Tabs key={feesHidden ? "nofees" : "fees"} defaultValue={feesHidden ? "exams" : "fees"} className="gap-4">
         <TabsList>
           {feesHidden ? null : <TabsTrigger value="fees">Fees</TabsTrigger>}
           <TabsTrigger value="exams">Results</TabsTrigger>
           <TabsTrigger value="profile">Profile</TabsTrigger>
+          {hasPermission("school.students.read") ? <TabsTrigger value="documents">Documents</TabsTrigger> : null}
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="documents">
+          {studentId && hasPermission("school.students.read") ? <StudentDocuments studentId={Number(studentId)} canEdit={hasPermission("school.students.manage")} /> : null}
+        </TabsContent>
 
         {/* Fees */}
         <TabsContent value="fees" className={cn("grid gap-6 xl:grid-cols-5", feesHidden && "hidden")}>

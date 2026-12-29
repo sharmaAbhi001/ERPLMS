@@ -235,4 +235,21 @@ export async function apiUpload<T>(
   return json.data as T;
 }
 
+/** Fetches a protected file and hands it to the browser as a download. */
+export async function apiDownload(path: string, fileName: string, skipRefresh = false): Promise<void> {
+  const token = getAccessToken();
+  const response = await fetch(`${API_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {}, credentials: "include" });
+  if (response.status === 401 && !skipRefresh && (await silentRefresh())) return apiDownload(path, fileName, true);
+  if (!response.ok) {
+    const json = (await response.json().catch(() => ({}))) as { message?: string };
+    throw new ApiError(json.message ?? "The file could not be opened", response.status);
+  }
+  const type = response.headers.get("content-type") ?? "";
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = `${fileName}.${type.includes("pdf") ? "pdf" : type.includes("png") ? "png" : "jpg"}`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+}
+
 export { API_URL };

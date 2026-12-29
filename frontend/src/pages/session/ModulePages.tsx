@@ -9,7 +9,6 @@ import {
   FileBadge,
   GraduationCap,
   Layers,
-  Link2,
   Plus,
   Receipt,
   UserPlus,
@@ -18,7 +17,6 @@ import {
 import { apiGet, apiPost, ApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FormField } from "@/components/form-field";
 import { PageHeader } from "@/components/page-header";
@@ -601,7 +599,7 @@ type PersonForm = {
   country: string;
 };
 
-function PersonFields<T extends PersonForm>({
+export function PersonFields<T extends PersonForm>({
   form,
   setForm,
   extra,
@@ -672,7 +670,7 @@ function PersonFields<T extends PersonForm>({
 /* Teachers                                                            */
 /* ------------------------------------------------------------------ */
 
-const EMPTY_TEACHER_FORM: PersonForm = {
+export const EMPTY_TEACHER_FORM: PersonForm = {
   firstName: "",
   lastName: "",
   email: "",
@@ -694,284 +692,6 @@ const EMPTY_STAFF_FORM: PersonForm & { roleCode: StaffRoleCode } = {
   designation: "Clerk",
   roleCode: "STAFF",
 };
-
-type TeacherRow = {
-  id: number;
-  firstName: string;
-  lastName: string;
-  email: string;
-  designation: string;
-  phoneNumber?: string | null;
-};
-
-export function TeachersPage() {
-  const { schoolId, academicYearId } = useOutletContext<SessionCtx>();
-  const [teachers, setTeachers] = useState<TeacherRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState("");
-  const [dialog, setDialog] = useState<"add" | "assign" | null>(null);
-  const [form, setForm] = useState(EMPTY_TEACHER_FORM);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function load() {
-    setTeachers(await apiGet(`/teachers?schoolId=${schoolId}`));
-  }
-
-  useEffect(() => {
-    setLoading(true);
-    void load()
-      .catch(() => undefined)
-      .finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schoolId]);
-
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setSaving(true);
-    try {
-      await apiPost("/teachers", { schoolId, ...form });
-      setForm(EMPTY_TEACHER_FORM);
-      setDialog(null);
-      await load();
-    } catch (err) {
-      setError(errorText(err, "Failed to add teacher"));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  const filtered = teachers.filter((t) => matches(query, t.firstName, t.lastName, t.email, t.designation));
-
-  return (
-    <PageStack>
-      <PageHeader
-        icon={PAGE_ICONS.teachers}
-        title="Teachers"
-        description="Teaching staff, their logins and class assignments."
-        actions={
-          <>
-            <Button variant="outline" disabled={!teachers.length} onClick={() => setDialog("assign")}>
-              <Link2 data-icon="inline-start" />
-              Assign to class
-            </Button>
-            <Button onClick={() => setDialog("add")}>
-              <UserPlus data-icon="inline-start" />
-              Add teacher
-            </Button>
-          </>
-        }
-      />
-
-      <TableCard
-        toolbar={
-          <>
-            <SearchInput value={query} onChange={setQuery} placeholder="Search name, email or designation" />
-            {!loading ? <CountLabel count={filtered.length} noun="teacher" /> : null}
-          </>
-        }
-      >
-        {loading ? (
-          <TableSkeleton rows={6} cols={3} avatar />
-        ) : teachers.length === 0 ? (
-          <TableEmpty
-            icon={PAGE_ICONS.teachers ?? UsersRound}
-            title="No teachers yet"
-            description="Add teachers to give them a login and assign them to classes."
-            action={
-              <Button size="sm" onClick={() => setDialog("add")}>
-                <UserPlus data-icon="inline-start" />
-                Add teacher
-              </Button>
-            }
-          />
-        ) : filtered.length === 0 ? (
-          <TableEmpty icon={UsersRound} title="No matching teachers" description={`Nothing matches “${query}”.`} />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Teacher</TableHead>
-                <TableHead>Designation</TableHead>
-                <TableHead>Phone</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((t) => (
-                <TableRow key={t.id}>
-                  <TableCell>
-                    <PersonCell name={`${t.firstName} ${t.lastName}`} sub={t.email} />
-                  </TableCell>
-                  <TableCell>{t.designation}</TableCell>
-                  <TableCell className="text-muted-foreground tabular-nums">{t.phoneNumber || "—"}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </TableCard>
-
-      <FormDialog
-        open={dialog === "add"}
-        onOpenChange={(v) => {
-          setDialog(v ? "add" : null);
-          if (!v) setError(null);
-        }}
-        title="Add teacher"
-        description="Creates a teacher profile and a login with the Teacher role."
-        onSubmit={onSubmit}
-        submitLabel={saving ? "Adding…" : "Add teacher"}
-        saving={saving}
-        error={error}
-        size="lg"
-      >
-        <PersonFields form={form} setForm={setForm} />
-      </FormDialog>
-
-      <TeacherAssignDialog
-        open={dialog === "assign"}
-        onOpenChange={(v) => setDialog(v ? "assign" : null)}
-        schoolId={schoolId}
-        academicYearId={academicYearId}
-        teachers={teachers}
-      />
-    </PageStack>
-  );
-}
-
-function TeacherAssignDialog({
-  open,
-  onOpenChange,
-  schoolId,
-  academicYearId,
-  teachers,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  schoolId: number;
-  academicYearId: number;
-  teachers: Array<{ id: number; firstName: string; lastName: string }>;
-}) {
-  const [classes, setClasses] = useState<Array<{ id: number; className: string; sections: Array<{ id: number; sectionName: string }> }>>([]);
-  const [subjects, setSubjects] = useState<Array<{ id: number; subjectName: string }>>([]);
-  const [form, setForm] = useState({ teacherId: "", classId: "", sectionId: "", subjectId: "", asClassTeacher: false });
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    void Promise.all([
-      apiGet<typeof classes>(`/academics/classes?schoolId=${schoolId}`),
-      apiGet<typeof subjects>(`/subjects?schoolId=${schoolId}`),
-    ])
-      .then(([c, s]) => {
-        setClasses(c);
-        setSubjects(s);
-      })
-      .catch(() => undefined);
-  }, [open, schoolId]);
-
-  const cls = classes.find((c) => String(c.id) === form.classId);
-
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setDone(null);
-    setSaving(true);
-    try {
-      await apiPost("/teachers/assignments", {
-        schoolId,
-        academicYearId,
-        teacherId: Number(form.teacherId),
-        classId: Number(form.classId),
-        sectionId: Number(form.sectionId),
-        subjectId: form.subjectId ? Number(form.subjectId) : undefined,
-        asClassTeacher: form.asClassTeacher,
-      });
-      const t = teachers.find((x) => String(x.id) === form.teacherId);
-      setDone(`${t ? `${t.firstName} ${t.lastName}` : "Teacher"} assigned to ${cls?.className ?? "class"}.`);
-      setForm({ teacherId: "", classId: "", sectionId: "", subjectId: "", asClassTeacher: false });
-    } catch (err) {
-      setError(errorText(err, "Could not save the assignment"));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <FormDialog
-      open={open}
-      onOpenChange={(v) => {
-        onOpenChange(v);
-        if (!v) {
-          setError(null);
-          setDone(null);
-        }
-      }}
-      title="Assign teacher"
-      description="Link a teacher to a class section for this academic year."
-      onSubmit={onSubmit}
-      submitLabel={saving ? "Saving…" : "Assign"}
-      saving={saving}
-      error={error}
-    >
-      {done ? (
-        <p className="rounded-lg bg-success-soft px-3 py-2 text-sm text-success-foreground">{done}</p>
-      ) : null}
-      <FormField label="Teacher">
-        <NativeSelect className="w-full" required value={form.teacherId} onChange={(e) => setForm({ ...form, teacherId: e.target.value })}>
-          <option value="">Select teacher</option>
-          {teachers.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.firstName} {t.lastName}
-            </option>
-          ))}
-        </NativeSelect>
-      </FormField>
-      <FieldGrid>
-        <FormField label="Class">
-          <NativeSelect className="w-full" required value={form.classId} onChange={(e) => setForm({ ...form, classId: e.target.value, sectionId: "" })}>
-            <option value="">Select class</option>
-            {classes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.className}
-              </option>
-            ))}
-          </NativeSelect>
-        </FormField>
-        <FormField label="Section">
-          <NativeSelect className="w-full" required disabled={!cls} value={form.sectionId} onChange={(e) => setForm({ ...form, sectionId: e.target.value })}>
-            <option value="">{cls ? "Select section" : "Pick a class first"}</option>
-            {(cls?.sections ?? []).map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.sectionName}
-              </option>
-            ))}
-          </NativeSelect>
-        </FormField>
-      </FieldGrid>
-      <FormField label="Subject (optional)">
-        <NativeSelect className="w-full" value={form.subjectId} onChange={(e) => setForm({ ...form, subjectId: e.target.value })}>
-          <option value="">No specific subject</option>
-          {subjects.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.subjectName}
-            </option>
-          ))}
-        </NativeSelect>
-      </FormField>
-      <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border px-3 py-2.5 text-sm">
-        <Checkbox checked={form.asClassTeacher} onCheckedChange={(v) => setForm({ ...form, asClassTeacher: Boolean(v) })} />
-        <span>
-          <span className="font-medium">Make class teacher</span>
-          <span className="block text-xs text-muted-foreground">One class teacher per section per year.</span>
-        </span>
-      </label>
-    </FormDialog>
-  );
-}
 
 /* ------------------------------------------------------------------ */
 /* Staff                                                               */

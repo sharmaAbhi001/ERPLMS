@@ -61,7 +61,7 @@ export function StudentsDirectoryPage() {
   const { schoolId: schoolParam, academicYearId: yearParam } = useParams();
   const base = areaBase ?? `/s/${schoolParam ?? schoolId}/a/${yearParam ?? academicYearId}`;
   const admitPath = `${base}/students/new`;
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   // Admit / promote / import all need students.manage; read-only roles just browse.
   const canManage = !!user && (user.isSuperAdmin || user.permissions.includes("school.students.manage"));
   const canReadClasses =
@@ -234,9 +234,14 @@ export function StudentsDirectoryPage() {
         actions={
           canManage ? (
           <>
+            {hasPermission("school.academics.manage") ? (
+              <Button variant="outline" nativeButton={false} render={<Link to="../year-move" />}>
+                Move to next year
+              </Button>
+            ) : null}
             <Button variant="outline" disabled={!selectedIds.length} onClick={() => setPromoteOpen(true)}>
               <ArrowUpRight data-icon="inline-start" />
-              Promote{selectedIds.length ? ` (${selectedIds.length})` : ""}
+              Move chosen{selectedIds.length ? ` (${selectedIds.length})` : ""}
             </Button>
             <Button nativeButton={false} render={<Link to={admitPath} />}>
               <UserPlus data-icon="inline-start" />

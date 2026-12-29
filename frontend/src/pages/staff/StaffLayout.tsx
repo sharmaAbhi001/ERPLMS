@@ -2,6 +2,7 @@ import {
   Award,
   BookMarked,
   CalendarDays,
+  CalendarRange,
   ClipboardCheck,
   FileBadge,
   IndianRupee,
@@ -85,6 +86,7 @@ export const STAFF_NAV: PortalNavItem[] = [
   { path: "payslips", label: "My payslips", icon: Wallet, module: "PAYROLL", group: "finance", mobile: true },
   { path: "leave", label: "My leave", icon: Plane, module: "HR", group: "operations" },
   { path: "library", label: "My books", icon: Library, module: "LIBRARY", group: "learning" },
+  { path: "calendar", label: "Calendar", icon: CalendarRange, module: "CORE", group: "overview" },
   { path: "notices", label: "Notices", icon: Megaphone, module: "COMMUNICATION", group: "overview" },
 ];
 

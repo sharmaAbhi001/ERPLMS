@@ -68,7 +68,7 @@ export function MockPayPage() {
           </div>
           <CardTitle>ERPLMS subscription payment</CardTitle>
           <CardDescription>
-            Demo checkout — Razorpay will replace this mock when keys are configured.
+            This is a demo. No money is taken.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

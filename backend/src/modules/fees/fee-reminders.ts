@@ -24,7 +24,7 @@ export async function overdueFamilies(user: AuthUser, schoolId: number, academic
   const scope = await resolveSectionScope(user, schoolId, SCOPES.feesRead, academicYearId);
   const today = new Date();
   today.setUTCHours(0, 0, 0, 0);
-  const enrollmentWhere = { schoolId, academicYearId, status: "ACTIVE" as const, ...sectionWhere(scope) };
+  const enrollmentWhere = { schoolId, academicYearId, status: { in: ["ACTIVE" as const, "PROMOTED" as const, "GRADUATED" as const] }, ...sectionWhere(scope) };
   const sums = await prisma.feeDue.groupBy({
     by: ["studentEnrollmentId"],
     where: { schoolId, dueDate: { lt: today }, status: { in: ["PENDING", "PARTIALLY_PAID"] }, studentEnrollment: enrollmentWhere },

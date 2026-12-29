@@ -31,6 +31,13 @@ const envSchema = z.object({
   OPENAI_API_KEY: z.string().optional().default(""),
   GEMINI_API_KEY: z.string().optional().default(""),
   UPLOAD_DIR: z.string().default("uploads"),
+  // Locks the Razorpay secrets that schools save. Changing it makes saved ones unreadable.
+  PAYMENT_KEYS_SECRET: z.string().optional().default(""),
+  // The platform's own Razorpay account, for plan invoices (BILLING_PROVIDER=razorpay).
+  RAZORPAY_KEY_ID: z.string().optional().default(""),
+  RAZORPAY_KEY_SECRET: z.string().optional().default(""),
+  RAZORPAY_WEBHOOK_SECRET: z.string().optional().default(""),
+  RAZORPAY_API_URL: z.string().url().default("https://api.razorpay.com/v1"),
 });
 
 const env = envSchema.parse({
@@ -91,4 +98,11 @@ export const config = {
   openaiApiKey: env.OPENAI_API_KEY,
   geminiApiKey: env.GEMINI_API_KEY,
   uploadDir: env.UPLOAD_DIR,
+  paymentKeysSecret: env.PAYMENT_KEYS_SECRET.trim(),
+  razorpay: {
+    apiUrl: env.RAZORPAY_API_URL.replace(/\/$/, ""),
+    keyId: env.RAZORPAY_KEY_ID.trim(),
+    keySecret: env.RAZORPAY_KEY_SECRET.trim(),
+    webhookSecret: env.RAZORPAY_WEBHOOK_SECRET.trim(),
+  },
 } as const;

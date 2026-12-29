@@ -252,7 +252,7 @@ export function CreateOwnerPage() {
           <CardContent className="space-y-3 text-sm">
             <p>
               Invoice <Badge variant="outline">{createdBilling.invoiceNumber}</Badge> issued.
-              Share the payment link so the owner can pay (mock checkout until Razorpay is connected).
+              Share the payment link so the owner can pay.
             </p>
             {createdBilling.paymentUrl ? (
               <div className="flex flex-wrap gap-2">
@@ -503,8 +503,7 @@ export function CreateOwnerPage() {
               ) : null}
             </div>
             <p className="text-xs text-muted-foreground">
-              Collect mode creates a mock payment link and WhatsApp share. Razorpay can replace the
-              mock provider later without changing this flow.
+              Choose collect to get a payment link you can share on WhatsApp.
             </p>
           </CardContent>
         </Card>

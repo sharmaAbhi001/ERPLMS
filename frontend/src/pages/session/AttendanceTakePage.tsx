@@ -13,6 +13,8 @@ import { Check, CheckCheck, CircleCheck, ClipboardCheck, Clock, LogOut, Save, Us
 import { cn } from "@/lib/utils";
 import type { SessionCtx } from "./session-ctx";
 import { useAuth } from "@/lib/auth";
+import { onDay, type CalendarItem } from "@/lib/school-calendar";
+import { useApi } from "@/lib/use-api";
 import { isAssignedOnly } from "@/lib/access";
 import type { ClassOption, StudentRow } from "./students-types";
 import { sessionEnrollment } from "./students-types";
@@ -39,6 +41,8 @@ export function AttendanceTakePage() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
+  const calendar = useApi<CalendarItem[]>(`/calendar?schoolId=${schoolId}&academicYearId=${academicYearId}`);
+  const holiday = onDay(calendar.data ?? [], date).find((e) => e.type === "HOLIDAY");
 
   useEffect(() => {
     setLoading(true);
@@ -161,6 +165,12 @@ export function AttendanceTakePage() {
           </Button>
         }
       />
+
+      {holiday ? (
+        <div role="status" className="rounded-[12px] border bg-warning-soft px-5 py-4 text-sm text-warning-foreground">
+          The calendar says this day is a holiday: {holiday.title}. Take attendance only if the school is open.
+        </div>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Students" value={roster.length} hint={cls ? cls.className : undefined} loading={loading} />

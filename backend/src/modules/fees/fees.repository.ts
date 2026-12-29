@@ -261,7 +261,8 @@ export class FeesRepository {
         schoolId: params.schoolId,
         academicYearId: params.academicYearId,
         classId: params.classId,
-        status: "ACTIVE",
+        // Children who moved up keep their place in last year's list, so arrears stay payable.
+        status: { in: ["ACTIVE", "PROMOTED", "GRADUATED"] },
         ...(params.sectionId ? { sectionId: params.sectionId } : {}),
       },
       orderBy: [{ rollNumber: "asc" }],
@@ -284,6 +285,7 @@ export class FeesRepository {
             feeLineType: true,
             amountDue: true,
             amountPaid: true,
+            concessionAmount: true,
             status: true,
           },
         },
@@ -456,6 +458,7 @@ export class FeesRepository {
         feeLineType: true,
         amountDue: true,
         amountPaid: true,
+        concessionAmount: true,
         status: true,
       },
     });

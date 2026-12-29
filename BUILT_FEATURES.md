@@ -95,7 +95,7 @@ Legend: **Full** = backend API + frontend screen · **API** = backend only, no s
 | Billing invoices, payment links, payments (`BillingInvoice`, `BillingPaymentLink`, `BillingPayment`) | Full |
 | Public payment page for billing contacts (`/pay/:token`), rate-limited | Full |
 | Mock payment provider (runs only when the mock provider is configured) | Full |
-| Razorpay provider | Stub. Refuses with 501 until it is finished |
+| Razorpay payment links for plan invoices | Built; not yet tried with real Razorpay |
 
 ---
 
@@ -141,9 +141,10 @@ Legend: **Full** = backend API + frontend screen · **API** = backend only, no s
 | Automatic fee dues on admission | Full |
 | Enrollment, enrollment status changes | Full |
 | Promote and bulk promote | Full (`StudentsDirectoryPage`) |
+| Move the whole school to the next year, with undo | Full (`YearMovePage`) |
 | Roll numbers (unique per school per year) | Full |
 | Student 360 page (attendance, fees, exams, board results, documents, timeline) | Partial (`Student360Page`) |
-| Student documents (`StudentDocument`) | Partial: shown in Student 360; no upload API found |
+| Student documents: upload, open, delete | Full (`StudentDocuments`) |
 | Student timeline from domain events | Partial |
 
 ### Parents (§16.2)
@@ -157,6 +158,7 @@ Legend: **Full** = backend API + frontend screen · **API** = backend only, no s
 |---|---|
 | Directory, create teacher with login | Full |
 | Class teacher, class/section assignment, subject assignment | Full |
+| Teachers grouped by subject | Full (`TeachersPage`) |
 
 ### Staff
 | Feature | Status |
@@ -167,6 +169,7 @@ Legend: **Full** = backend API + frontend screen · **API** = backend only, no s
 | Feature | Status |
 |---|---|
 | Academic years, terms, classes, sections, subjects | Full |
+| School calendar in every portal | Full (`SchoolCalendarPage`) |
 
 ### Attendance (§16.5)
 | Feature | Status |
@@ -195,6 +198,8 @@ Legend: **Full** = backend API + frontend screen · **API** = backend only, no s
 | Student / parent "My fees" | Full |
 | Concessions (`FeeConcession`) | Full (`FeePaymentPage`) |
 | Refunds (`FeeRefund`) | Full (`FeePaymentPage`) |
+| Late fees and discounts | Full (`FeeRulesPage`) |
+| Online fee payment with Razorpay | Built; not yet tried with real Razorpay |
 | Overdue families and one-button app reminders | Full (Fee reports, Overdue) |
 | Fee reports: summary, payments, **aging** | Full (`FeeReportsPage`) |
 | Assign fee plan to existing students (backfill) | Full |

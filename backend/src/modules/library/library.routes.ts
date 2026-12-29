@@ -358,7 +358,8 @@ class LibraryController {
         where: {
           schoolId,
           status: "ACTIVE",
-          ...(academicYearId ? { academicYearId } : {}),
+          // A place prepared for next year must not list the child twice.
+          ...(academicYearId ? { academicYearId } : { academicYear: { startDate: { lte: new Date() } } }),
           OR: [
             { student: name("firstName") },
             { student: name("lastName") },

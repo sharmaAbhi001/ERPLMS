@@ -21,6 +21,7 @@ import { Card } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
 import type { SessionCtx } from "./session-ctx";
 import { cn } from "@/lib/utils";
+import { PayOnline } from "./PayOnline";
 import { allocationDisplayName } from "./feeReceiptPrint";
 
 type Cell = {
@@ -43,6 +44,7 @@ type StudentFee = {
   exam: Cell | null;
   otherSummary: Cell | null;
   totals: { due: number; paid: number; outstanding: number };
+  lateFee?: number;
   history: Array<{
     id: number;
     receiptNumber: string;
@@ -67,6 +69,8 @@ type StudentFee = {
 type MyFeesResponse = {
   months: Array<{ periodKey: string; label: string }>;
   students: StudentFee[];
+  /** Still unpaid from years before this one. */
+  earlier?: Array<{ enrollmentId: number; studentName: string; year: string; outstanding: number }>;
 };
 
 function formatMoney(n: number | string | null | undefined) {
@@ -118,11 +122,12 @@ function FeeTile({ label, cell }: { label: string; cell: Cell | null | undefined
 
 /** Student/parent read-only fee status and payment ledger. */
 export function MyFeesPage() {
-  const { schoolId, academicYearId } = useOutletContext<SessionCtx>();
+  const { schoolId, academicYearId, portal } = useOutletContext<SessionCtx>();
   const { t } = useTranslation();
   const [data, setData] = useState<MyFeesResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [studentId, setStudentId] = useState<string>("");
+  const [paid, setPaid] = useState(0);
 
   useEffect(() => {
     apiGet<MyFeesResponse>(
@@ -130,13 +135,14 @@ export function MyFeesPage() {
     )
       .then((res) => {
         setData(res);
-        if (res.students.length) setStudentId(String(res.students[0].studentId));
+        // After a payment the same child stays selected.
+        setStudentId((now) => now || String(res.students[0]?.studentId ?? ""));
       })
       .catch((e) => {
         setData(null);
         setError(e instanceof ApiError ? e.message : "Could not load fees");
       });
-  }, [schoolId, academicYearId]);
+  }, [schoolId, academicYearId, paid]);
 
   const selected =
     data?.students.find((s) => String(s.studentId) === studentId) ??
@@ -153,7 +159,7 @@ export function MyFeesPage() {
       <PageHeader
         icon={IndianRupee}
         title="My fees"
-        description="Your fee balance and payment history. Contact the school office to make a payment."
+        description="What is left to pay, and every receipt."
         crumbs={[
           { label: t("nav.fees"), to: "../fees" },
           { label: t("nav.myFees") },
@@ -177,6 +183,13 @@ export function MyFeesPage() {
       />
 
       <FormError error={error} />
+
+      {(data?.earlier ?? []).map((e) => (
+        <div key={e.enrollmentId} className="grid gap-3">
+          <p className="rounded-[12px] border bg-warning-soft px-5 py-4 text-sm text-warning-foreground">₹{formatMoney(e.outstanding)} of {e.studentName}'s fees is still unpaid from {e.year}.</p>
+          <PayOnline title={`Pay ${e.year} fees`} schoolId={schoolId} enrollmentId={e.enrollmentId} name={e.studentName} schoolName={portal?.school?.schoolName ?? "School"} onPaid={() => setPaid((n) => n + 1)} />
+        </div>
+      ))}
 
       {loading ? (
         <>
@@ -215,9 +228,11 @@ export function MyFeesPage() {
             <StatCard
               label="Outstanding"
               value={`₹${formatMoney(selected.totals.outstanding)}`}
-              hint={selected.totals.outstanding > 0 ? "Please pay at the school office" : "Nothing due"}
+              hint={selected.totals.outstanding <= 0 ? "Nothing due" : selected.lateFee ? `Includes ₹${formatMoney(selected.lateFee)} late fee` : "Left to pay this year"}
             />
           </div>
+
+          <PayOnline key={selected.enrollmentId} schoolId={schoolId} enrollmentId={selected.enrollmentId} name={selected.studentName} schoolName={portal?.school?.schoolName ?? "School"} onPaid={() => setPaid((n) => n + 1)} />
 
           <SectionCard title="Fee schedule" description="Month by month status for this session" icon={CalendarDays}>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">

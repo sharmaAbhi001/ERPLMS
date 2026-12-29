@@ -12,6 +12,7 @@ import {
 } from "../../common";
 import { prisma } from "../../infrastructure/prisma/prisma.client";
 import { assertSchoolAccess } from "../../common/schoolAccess";
+import { ifTableExists } from "../../common/optional-table";
 import { schoolScopeKey } from "../../common/rbac";
 import {
   CACHE_TTL,
@@ -33,7 +34,17 @@ const teacherSchema = z.object({
   state: z.string().default(""),
   zipCode: z.string().default(""),
   country: z.string().default(""),
+  subjectIds: z.array(z.number().int().positive()).max(30).default([]),
 });
+
+const subjectsSchema = z.object({ subjectIds: z.array(z.number().int().positive()).max(30) });
+
+async function assertSubjects(schoolId: number, subjectIds: number[]) {
+  const ids = [...new Set(subjectIds)];
+  const found = await prisma.subject.count({ where: { schoolId, id: { in: ids } } });
+  if (found !== ids.length) throw new AppError("Choose subjects of this school", 400);
+  return ids;
+}
 
 const assignSchema = z.object({
   schoolId: z.number().int().positive(),
@@ -49,17 +60,38 @@ class TeachersController {
   list = async (req: Request, res: Response) => {
     const schoolId = Number(req.query.schoolId);
     await assertSchoolAccess(req.user!, schoolId);
-    const data = await cacheGetOrSet(cacheKeys.teachers(schoolId), CACHE_TTL.lookup, () =>
-      prisma.teacher.findMany({
-        where: { schoolId },
-        orderBy: { createdAt: "desc" },
-        include: {
-          user: { select: { id: true, emailId: true, isActive: true } },
-          teacherClassAssignments: true,
-          classTeacherAssignments: true,
-        },
-      }),
-    );
+    const data = await cacheGetOrSet(cacheKeys.teachers(schoolId), CACHE_TTL.lookup, async () => {
+      const [teachers, chosen] = await Promise.all([
+        prisma.teacher.findMany({
+          where: { schoolId },
+          orderBy: { createdAt: "desc" },
+          include: {
+            user: { select: { id: true, emailId: true, isActive: true } },
+            teacherClassAssignments: true,
+            classTeacherAssignments: { include: { class: { select: { className: true } }, section: { select: { sectionName: true } } } },
+            teacherSubjectAssignments: {
+              select: {
+                academicYearId: true,
+                subject: { select: { id: true, subjectName: true } },
+                class: { select: { className: true } },
+                section: { select: { sectionName: true } },
+              },
+            },
+          },
+        }),
+        ifTableExists(
+          () => prisma.teacherSubject.findMany({ where: { schoolId }, select: { teacherId: true, subject: { select: { id: true, subjectName: true } } } }),
+          [],
+        ),
+      ]);
+      // A teacher's subjects are the ones chosen for them plus any they already teach in a class.
+      return teachers.map((t) => {
+        const subjects = new Map<number, string>();
+        for (const c of chosen) if (c.teacherId === t.id) subjects.set(c.subject.id, c.subject.subjectName);
+        for (const a of t.teacherSubjectAssignments) subjects.set(a.subject.id, a.subject.subjectName);
+        return { ...t, subjects: [...subjects].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)) };
+      });
+    });
     return sendSuccess(res, data, "Teachers");
   };
 
@@ -67,6 +99,7 @@ class TeachersController {
     const body = teacherSchema.parse(req.body);
     const school = await assertSchoolAccess(req.user!, body.schoolId);
     const email = body.email.toLowerCase();
+    const subjectIds = await assertSubjects(body.schoolId, body.subjectIds);
     const existing = await prisma.user.findUnique({ where: { emailId: email } });
     if (existing) throw new AppError("Email already registered", 409);
 
@@ -111,12 +144,27 @@ class TeachersController {
           state: body.state,
           zipCode: body.zipCode,
           country: body.country,
+          ...(subjectIds.length ? { teacherSubjects: { create: subjectIds.map((subjectId) => ({ subjectId, schoolId: body.schoolId })) } } : {}),
         },
       });
     });
 
     await cacheInvalidate(cacheKeys.teachers(body.schoolId));
     return sendSuccess(res, data, "Teacher created", 201);
+  };
+
+  setSubjects = async (req: Request, res: Response) => {
+    const teacher = await prisma.teacher.findUnique({ where: { id: z.coerce.number().int().positive().parse(req.params.id) } });
+    if (!teacher) throw new AppError("Teacher not found", 404);
+    const { schoolId } = teacher;
+    await assertSchoolAccess(req.user!, schoolId);
+    const subjectIds = await assertSubjects(schoolId, subjectsSchema.parse(req.body).subjectIds);
+    await prisma.$transaction([
+      prisma.teacherSubject.deleteMany({ where: { teacherId: teacher.id } }),
+      prisma.teacherSubject.createMany({ data: subjectIds.map((subjectId) => ({ teacherId: teacher.id, subjectId, schoolId })) }),
+    ]);
+    await cacheInvalidate(cacheKeys.teachers(schoolId));
+    return sendSuccess(res, { subjectIds }, "Subjects saved");
   };
 
   assign = async (req: Request, res: Response) => {
@@ -163,6 +211,9 @@ class TeachersController {
           subject = await prisma.teacherSubjectAssignment.create({
             data: { schoolId: body.schoolId, teacherId: body.teacherId, subjectId: body.subjectId, ...section },
           });
+          // Teaching it once makes it one of the teacher's subjects in the school.
+          const link = { teacherId: body.teacherId, subjectId: body.subjectId, schoolId: body.schoolId };
+          await ifTableExists(() => prisma.teacherSubject.createMany({ data: [link], skipDuplicates: true }), { count: 0 });
           created = true;
         }
       }
@@ -206,6 +257,13 @@ router.post(
   requirePermission("school.teachers.manage"),
   requireModule("TEACHERS"),
   asyncHandler(controller.create),
+);
+router.put(
+  "/:id/subjects",
+  authenticate,
+  requirePermission("school.teachers.manage"),
+  requireModule("TEACHERS"),
+  asyncHandler(controller.setSubjects),
 );
 router.post(
   "/assignments",

@@ -1,6 +1,7 @@
 ﻿import { z } from "zod";
 import { prisma } from "../../infrastructure/prisma/prisma.client";
 import { AppError } from "../../common/AppError";
+import { markMoved } from "../year-move/mark-moved";
 import { writeAuditLog } from "../../common/audit";
 import { getUserOrgId } from "../../common/tenant";
 import { invalidateOrgReports } from "../../infrastructure/cache";
@@ -153,6 +154,7 @@ export class AcademicsService {
         isCurrent: status === "ACTIVE",
       },
     });
+    if (status === "ACTIVE") await markMoved(prisma, session.schoolId, id);
 
     await writeAuditLog({
       action: "ACADEMIC_SESSION_STATUS",

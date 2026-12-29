@@ -5,10 +5,13 @@ import { AppError } from "../../common/AppError";
 import { writeAuditLog } from "../../common/audit";
 import { emitDomainEvent } from "../../common/events";
 import { inr, notifyFamilies } from "../../common/notify";
+import { applyDiscountsOf } from "./discounts";
+import { lateFeesOf } from "./late-fees";
 import {
   assertSchoolAccess,
   assertStaffActor,
   assertStudentReadable,
+  resolveOwnStudentIds,
 } from "../../common/schoolAccess";
 import type { AuthUser } from "../../types/express";
 import {
@@ -511,6 +514,9 @@ function schoolPrintMeta(school: {
   };
 }
 
+/** The browser and the webhook both report a payment; the second one stops here. */
+class AlreadyBooked extends Error {}
+
 export class FeesService {
   constructor(private readonly repository = feesRepository) {}
 
@@ -652,6 +658,8 @@ export class FeesService {
       admissionDate: enrollment.admissionDate,
     });
     await this.repository.createDuesMissing(db, specs);
+    // Inside someone else's transaction the caller applies discounts after it commits.
+    if (!client) await applyDiscountsOf(enrollment.id);
 
     return { structureId: structure.id, duesGenerated: specs.length };
   }
@@ -755,9 +763,11 @@ export class FeesService {
         })
       : enrollments;
 
+    const lateFees = await lateFeesOf(filtered.map((e) => e.id));
     const rows = filtered.map((e) => {
       const mapped = mapDuesToBoardRow(e.feeDues, months);
       return {
+        lateFee: lateFees.get(e.id) ?? 0,
         enrollmentId: e.id,
         studentId: e.student.id,
         studentName: `${e.student.firstName} ${e.student.lastName}`,
@@ -792,7 +802,62 @@ export class FeesService {
       ? examPaymentSchema.parse(input)
       : paymentSchema.parse(input);
     await assertSchoolAccess(user, body.schoolId);
+    return this.postPayment(body, examOnly, { collectedByUserId: user.id, actorId: user.id });
+  }
 
+  /** What is still open, split the way payments are: exam fees are never paid with the rest. */
+  async openAmounts(enrollmentId: number) {
+    await this.ensureDuesForPayment(enrollmentId);
+    const dues = await this.repository.listDuesForEnrollment(enrollmentId);
+    let fees = 0;
+    let exam = 0;
+    for (const d of dues) {
+      if (d.status === "CANCELLED") continue;
+      const open = dueRemaining(money(d.amountDue), money(d.amountPaid), money(d.concessionAmount));
+      if (d.feeLineType === "EXAM") exam += open;
+      else fees += open;
+    }
+    return { fees: money(fees), exam: money(exam) };
+  }
+
+  /** Books money Razorpay has confirmed. Returns null when it was already booked. */
+  async postOnlinePayment(p: {
+    onlinePaymentId: number;
+    providerPaymentId: string;
+    schoolId: number;
+    studentEnrollmentId: number;
+    amount: number;
+    examOnly: boolean;
+    payerUserId: number | null;
+  }) {
+    const who = { where: { userId: p.payerUserId ?? -1, schoolId: p.schoolId }, select: { firstName: true, lastName: true } };
+    const payer = (await prisma.parent.findFirst(who)) ?? (await prisma.student.findFirst(who));
+    try {
+      const done = await this.postPayment(
+        {
+          schoolId: p.schoolId,
+          studentEnrollmentId: p.studentEnrollmentId,
+          amount: p.amount,
+          modeOfPayment: "ONLINE",
+          referenceNo: p.providerPaymentId,
+          paidByName: payer ? `${payer.firstName} ${payer.lastName}`.trim() || null : null,
+          notes: "Paid online",
+        },
+        p.examOnly,
+        { collectedByUserId: null, actorId: p.payerUserId, online: { id: p.onlinePaymentId, providerPaymentId: p.providerPaymentId } },
+      );
+      return { receiptNumber: done.payment.receiptNumber, amount: done.payment.amount };
+    } catch (error) {
+      if (error instanceof AlreadyBooked) return null;
+      throw error;
+    }
+  }
+
+  private async postPayment(
+    body: z.infer<typeof paymentSchema>,
+    examOnly: boolean,
+    by: { collectedByUserId: number | null; actorId: number | null; online?: { id: number; providerPaymentId: string } },
+  ) {
     const enrollment = await this.repository.findEnrollment(body.studentEnrollmentId);
     if (!enrollment || enrollment.schoolId !== body.schoolId) {
       throw new AppError("Enrollment not found", 404);
@@ -813,6 +878,13 @@ export class FeesService {
     }> = [];
 
     const result = await prisma.$transaction(async (tx) => {
+      if (by.online) {
+        const claimed = await tx.onlineFeePayment.updateMany({
+          where: { id: by.online.id, status: "CREATED" },
+          data: { status: "PAID", providerPaymentId: by.online.providerPaymentId },
+        });
+        if (!claimed.count) throw new AlreadyBooked();
+      }
       await tx.$queryRaw`
         SELECT id FROM "FeeDue"
         WHERE "studentEnrollmentId" = ${enrollment.id}
@@ -868,7 +940,7 @@ export class FeesService {
         paidAt,
       );
 
-      return tx.feePayment.create({
+      const payment = await tx.feePayment.create({
         data: {
           schoolId: body.schoolId,
           studentEnrollmentId: enrollment.id,
@@ -881,7 +953,7 @@ export class FeesService {
           receiptNumber,
           paidByName: body.paidByName ?? null,
           referenceNo: body.referenceNo ?? null,
-          collectedByUserId: user.id,
+          collectedByUserId: by.collectedByUserId,
           allocations: {
             create: allocations.map((a) => ({
               feeDueId: a.feeDueId,
@@ -906,6 +978,8 @@ export class FeesService {
           },
         },
       });
+      if (by.online) await tx.onlineFeePayment.update({ where: { id: by.online.id }, data: { feePaymentId: payment.id } });
+      return payment;
     });
 
     const year = enrollment.academicYear;
@@ -943,7 +1017,7 @@ export class FeesService {
       organizationId: enrollment.school.organizationId,
       schoolId: body.schoolId,
       academicYearId: enrollment.academicYearId,
-      actorId: user.id,
+      actorId: by.actorId ?? undefined,
       entityType: "FeePayment",
       entityId: result.id,
     });
@@ -951,7 +1025,7 @@ export class FeesService {
       action: "FEE_PAYMENT_RECORDED",
       entityType: "FeePayment",
       entityId: result.id,
-      userId: user.id,
+      userId: by.actorId ?? undefined,
       organizationId: enrollment.school.organizationId,
       metadata: {
         schoolId: body.schoolId,
@@ -1070,6 +1144,7 @@ export class FeesService {
     const enrollments = await this.resolveMyEnrollments(user, schoolId, academicYearId);
 
     const students = [];
+    const lateFees = await lateFeesOf(enrollments.map((e) => e.id));
     for (const e of enrollments) {
       const dues = await this.repository.listDuesForEnrollment(e.id);
       const mapped = mapDuesToBoardRow(dues, months);
@@ -1084,6 +1159,7 @@ export class FeesService {
         className: e.class.className,
         sectionName: e.section?.sectionName ?? "",
         hasAssignment: true,
+        lateFee: lateFees.get(e.id) ?? 0,
         history,
         ...mapped,
       });
@@ -1098,7 +1174,35 @@ export class FeesService {
       },
       months,
       students,
+      earlier: await this.myEarlierFees(user, schoolId, year.startDate),
     };
+  }
+
+  /** Fees left over from years before this one, so moving up a class does not hide them. */
+  private async myEarlierFees(user: AuthUser, schoolId: number, before: Date) {
+    const rows = await prisma.studentEnrollment.findMany({
+      where: {
+        schoolId,
+        studentId: { in: (await resolveOwnStudentIds(user, schoolId)) ?? [] },
+        academicYear: { startDate: { lt: before } },
+        feeDues: { some: { status: { in: ["PENDING", "PARTIALLY_PAID"] } } },
+      },
+      select: {
+        id: true,
+        academicYear: { select: { academicYear: true } },
+        student: { select: { firstName: true, lastName: true } },
+        feeDues: { where: { status: { in: ["PENDING", "PARTIALLY_PAID"] } }, select: { amountDue: true, amountPaid: true, concessionAmount: true } },
+      },
+      orderBy: { academicYear: { startDate: "desc" } },
+    });
+    return rows
+      .map((e) => ({
+        enrollmentId: e.id,
+        studentName: `${e.student.firstName} ${e.student.lastName}`,
+        year: e.academicYear.academicYear,
+        outstanding: money(e.feeDues.reduce((t, d) => t + dueRemaining(money(d.amountDue), money(d.amountPaid), money(d.concessionAmount)), 0)),
+      }))
+      .filter((e) => e.outstanding > 0);
   }
 
   private async resolveMyEnrollments(
@@ -1119,7 +1223,7 @@ export class FeesService {
           studentId: student.id,
           schoolId,
           academicYearId,
-          status: { in: ["ACTIVE", "PROMOTED"] },
+          status: { in: ["ACTIVE", "PROMOTED", "GRADUATED"] },
         },
         include: {
           student: true,
@@ -1148,7 +1252,7 @@ export class FeesService {
           schoolId,
           academicYearId,
           studentId: { in: studentIds },
-          status: { in: ["ACTIVE", "PROMOTED"] },
+          status: { in: ["ACTIVE", "PROMOTED", "GRADUATED"] },
         },
         include: {
           student: true,

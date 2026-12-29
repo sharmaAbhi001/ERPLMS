@@ -67,6 +67,16 @@ export const errorHandler = (
     });
   }
 
+  // The code is newer than the database: a migration has not been applied here yet.
+  if (prismaCode === "P2021" || prismaCode === "P2022") {
+    console.error(err);
+    return res.status(503).json({
+      success: false,
+      message: "This is not ready yet. The database needs its latest update first.",
+      data: null,
+    });
+  }
+
   console.error(err);
 
   return res.status(500).json({

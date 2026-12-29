@@ -28,6 +28,7 @@ import { formatDate } from "@/lib/format";
 import { attendanceCard, count, feeCards, overviewSummary, plural, studentsNote, type Overview } from "@/lib/org-overview";
 import { useOrgScope } from "@/lib/org-scope";
 import { useApi } from "@/lib/use-api";
+import { OnlinePayments } from "./OnlinePayments";
 
 type Year = { id: number; name: string; status: "DRAFT" | "ACTIVE" | "ARCHIVED"; isCurrent: boolean; startDate: string; endDate: string; students: number };
 type SchoolDetails = {
@@ -54,7 +55,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : "Please try ag
 export function OrgSchoolPage() {
   const id = Number(useParams().schoolId);
   const navigate = useNavigate();
-  const { setSessionContext } = useAuth();
+  const { setSessionContext, hasPermission } = useAuth();
   const { apiPath, year } = useOrgScope();
   const details = useApi<SchoolDetails>(`/org-reports/schools/${id}${year ? `?year=${encodeURIComponent(year)}` : ""}`);
   const figures = useApi<Overview>(apiPath("/org-reports/overview", id));
@@ -124,6 +125,7 @@ export function OrgSchoolPage() {
         <Levels levels={school.levels} year={school.year?.name ?? null} />
         <Years school={school} opening={opening} onOpen={(y) => void openWorkspace(y)} onChanged={retry} />
         <Details school={school} onChanged={retry} />
+        {hasPermission("org.schools.manage") ? <OnlinePayments schoolId={id} /> : null}
       </div>
     </Frame>
   );

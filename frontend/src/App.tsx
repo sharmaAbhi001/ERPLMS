@@ -29,7 +29,6 @@ import {
   AcademicsOverviewPage,
   TermsPage,
   ClassesPage,
-  TeachersPage,
   SchoolStaffPage,
   FeeInvoicesPage,
   PeriodsPage,
@@ -42,6 +41,11 @@ import {
   FeeCategoriesPage,
   MyFeesPage,
 } from "@/pages/session/FeePages";
+import { TeachersPage } from "@/pages/session/TeachersPage";
+import { FeeRulesPage } from "@/pages/session/FeeRulesPage";
+import { YearMovePage } from "@/pages/session/YearMovePage";
+import { SchoolCalendarPage } from "@/pages/shared/SchoolCalendarPage";
+import { MyDocumentsPage } from "@/pages/shared/StudentDocuments";
 import { StudentsDirectoryPage } from "@/pages/session/StudentsDirectoryPage";
 import { StudentAdmitPage } from "@/pages/session/StudentAdmitPage";
 import { SessionDashboardPage } from "@/pages/session/DashboardPage";
@@ -182,6 +186,9 @@ export default function App() {
               <Route path="fees" element={<FeesPage />} />
               <Route path="fees/payments" element={<FeePaymentPage />} />
               <Route path="fees/reports" element={<FeeReportsPage />} />
+              <Route path="fees/rules" element={<FeeRulesPage />} />
+              <Route path="calendar" element={<SchoolCalendarPage />} />
+              <Route path="year-move" element={<YearMovePage />} />
               <Route path="fees/categories" element={<FeeCategoriesPage />} />
               <Route path="fees/invoices" element={<FeeInvoicesPage />} />
               <Route path="my-fees" element={<MyFeesPage />} />
@@ -216,6 +223,8 @@ export default function App() {
             <Route path="/student" element={<StudentLayout />}>
               <Route index element={<Navigate to="home" replace />} />
               <Route path="home" element={<StudentPortalPage />} />
+              <Route path="calendar" element={<SchoolCalendarPage />} />
+              <Route path="documents" element={<MyDocumentsPage />} />
               <Route path="timetable" element={<MyTimetablePage />} />
               <Route path="my-results" element={<MyResultsPage />} />
               <Route path="my-fees" element={<MyFeesPage />} />
@@ -226,6 +235,8 @@ export default function App() {
             <Route path="/parent" element={<ParentLayout />}>
               <Route index element={<Navigate to="home" replace />} />
               <Route path="home" element={<ParentPortalPage />} />
+              <Route path="calendar" element={<SchoolCalendarPage />} />
+              <Route path="documents" element={<MyDocumentsPage />} />
               <Route path="timetable" element={<MyTimetablePage />} />
               <Route path="my-results" element={<MyResultsPage />} />
               <Route path="my-fees" element={<MyFeesPage />} />
@@ -236,6 +247,7 @@ export default function App() {
             <Route path="/staff" element={<StaffLayout />}>
               <Route index element={<Navigate to="home" replace />} />
               <Route path="home" element={<SessionDashboardPage />} />
+              <Route path="calendar" element={<SchoolCalendarPage />} />
               <Route path="timetable" element={<MyTimetablePage />} />
               <Route path="students" element={<StudentsDirectoryPage />} />
               <Route path="students/:studentId" element={<Student360Page />} />
