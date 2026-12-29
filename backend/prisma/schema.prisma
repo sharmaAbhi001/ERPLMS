@@ -2486,6 +2486,17 @@ model SchoolPaymentAccount {
   updatedAt DateTime @updatedAt
 }
 
+/// The platform's own Razorpay account for subscription invoices. One row, id 1.
+model PlatformPaymentAccount {
+  id               Int    @id @default(1)
+  keyId            String
+  keySecretEnc     String
+  webhookSecretEnc String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 enum OnlineFeePaymentStatus {
   CREATED
   PAID

@@ -1,9 +1,6 @@
-import { useState, type FormEvent } from "react";
-import { FormDialog } from "@/components/data-kit";
-import { FormField } from "@/components/form-field";
+import { useState } from "react";
 import { LoadingBlock, PortalButton, SectionCard, StatusPill } from "@/components/portal/portal-kit";
-import { PasswordInput } from "@/components/password-input";
-import { Input } from "@/components/ui/input";
+import { RazorpayKeyDialog } from "@/components/razorpay-key-dialog";
 import { toast } from "@/components/ui/toast";
 import { API_URL, apiPut } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
@@ -14,7 +11,7 @@ const problemText = (e: unknown) => (e instanceof Error ? e.message : "That did 
 /** Connects one school to its own Razorpay account, so fee money goes straight to the school. */
 export function OnlinePayments({ schoolId }: { schoolId: number }) {
   const { data, error, retry } = useApi<Account>(`/fees/online/account?schoolId=${schoolId}`);
-  const [form, setForm] = useState<{ keyId: string; keySecret: string; webhookSecret: string } | null>(null);
+  const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   if (error) return null; // the plan has no fees, or this person cannot set it up
@@ -27,10 +24,10 @@ export function OnlinePayments({ schoolId }: { schoolId: number }) {
     try {
       await apiPut("/fees/online/account", { schoolId, ...body });
       toast.add({ title: done, type: "success" });
-      setForm(null);
+      setOpen(false);
       retry();
     } catch (e) {
-      if (form) setProblem(problemText(e));
+      if (open) setProblem(problemText(e));
       else toast.add({ title: problemText(e), type: "error" });
     } finally {
       setSaving(false);
@@ -45,7 +42,7 @@ export function OnlinePayments({ schoolId }: { schoolId: number }) {
         ? "Connected with a test key. No real money moves until you use a live key."
         : "Parents can pay fees from their portal. The money goes to the school's Razorpay account.";
   return (
-    <SectionCard title="Online payments" note={note}>
+    <SectionCard title="Online fee payments" note={note}>
       <div className="grid gap-4 border-t px-5 py-4">
         <div className="flex flex-wrap items-center gap-2">
           <StatusPill tone={!data.enabled ? "neutral" : data.testMode ? "warning" : "success"}>{!data.enabled ? "Off" : data.testMode ? "Test only" : "On"}</StatusPill>
@@ -58,17 +55,19 @@ export function OnlinePayments({ schoolId }: { schoolId: number }) {
           </div>
         ) : null}
         <div className="flex flex-wrap gap-3">
-          <PortalButton disabled={!data.serverReady} onClick={() => { setProblem(null); setForm({ keyId: data.keyId ?? "", keySecret: "", webhookSecret: "" }); }}>{data.keyId ? "Change key" : "Connect Razorpay"}</PortalButton>
+          <PortalButton disabled={!data.serverReady} onClick={() => { setProblem(null); setOpen(true); }}>{data.keyId ? "Change key" : "Connect Razorpay"}</PortalButton>
           {data.keyId ? <PortalButton disabled={saving} onClick={() => void save({ enabled: !data.enabled, keyId: data.keyId }, data.enabled ? "Online payments are off" : "Online payments are on")}>{data.enabled ? "Turn off" : "Turn on"}</PortalButton> : null}
         </div>
       </div>
-      {form ? (
-        <FormDialog open onOpenChange={(v) => !v && setForm(null)} title="Connect Razorpay" description="Find both keys in Razorpay under Account and Settings, API keys. We check them before saving." onSubmit={(e: FormEvent) => { e.preventDefault(); void save({ enabled: true, keyId: form.keyId.trim(), keySecret: form.keySecret || undefined, webhookSecret: form.webhookSecret || undefined }, "Razorpay is connected"); }} submitLabel={saving ? "Checking…" : "Connect"} saving={saving} error={problem}>
-          <FormField label="Key ID" htmlFor="rzp-key"><Input id="rzp-key" required autoComplete="off" placeholder="rzp_live_…" value={form.keyId} onChange={(e) => setForm({ ...form, keyId: e.target.value })} /></FormField>
-          <FormField label={data.keyId ? "Key secret (leave empty to keep the saved one)" : "Key secret"}><PasswordInput required={!data.keyId || form.keyId.trim() !== data.keyId} autoComplete="new-password" value={form.keySecret} onChange={(e) => setForm({ ...form, keySecret: e.target.value })} /></FormField>
-          <FormField label={data.hasWebhookSecret ? "Webhook secret (leave empty to keep the saved one)" : "Webhook secret"}><PasswordInput minLength={8} autoComplete="new-password" value={form.webhookSecret} onChange={(e) => setForm({ ...form, webhookSecret: e.target.value })} /></FormField>
-          <p className="text-[13px] text-muted-foreground">The webhook secret is a password you choose. Type the same one here and in Razorpay. Secrets are stored locked and are never shown again.</p>
-        </FormDialog>
+      {open ? (
+        <RazorpayKeyDialog
+          savedKeyId={data.keyId}
+          hasWebhookSecret={data.hasWebhookSecret}
+          saving={saving}
+          error={problem}
+          onSave={(input) => void save({ enabled: true, ...input }, "Razorpay is connected")}
+          onClose={() => setOpen(false)}
+        />
       ) : null}
     </SectionCard>
   );

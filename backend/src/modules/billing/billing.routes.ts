@@ -9,6 +9,7 @@ import {
   sendSuccess,
 } from "../../common";
 import { billingService, issueInvoiceSchema } from "./billing.service";
+import { getPlatformAccount, savePlatformAccount } from "./platform-account";
 
 class BillingController {
   list = async (req: Request, res: Response) => {
@@ -83,6 +84,8 @@ const router = Router();
 
 router.get("/", authenticate, requireSuperAdmin, asyncHandler(c.list));
 router.post("/issue", authenticate, requireSuperAdmin, asyncHandler(c.issue));
+router.get("/account", authenticate, requireSuperAdmin, asyncHandler(async (_req, res) => sendSuccess(res, await getPlatformAccount(), "Subscription payments")));
+router.put("/account", authenticate, requireSuperAdmin, asyncHandler(async (req, res) => sendSuccess(res, await savePlatformAccount(req.user!, req.body), "Razorpay is connected")));
 router.get("/org/mine", authenticate, requirePermission("org.schools.read"), asyncHandler(c.mine));
 // Public, unauthenticated: the payer is a billing contact, not a user of the app.
 // Rate limited so the token space cannot be probed, and mock-pay additionally

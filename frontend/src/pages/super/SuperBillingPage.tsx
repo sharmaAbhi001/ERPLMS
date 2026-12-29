@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { NativeSelect } from "@/components/ui/native-select";
 import { formatInr } from "@/components/plan-cards";
+import { SubscriptionPayments } from "@/pages/super/SubscriptionPayments";
 import { printBillingInvoice } from "@/lib/billing-invoice-print";
 
 type Invoice = {
@@ -66,6 +67,7 @@ export function SuperBillingPage() {
         title="Billing"
         description="Plan invoices and their payment links."
       />
+      <SubscriptionPayments />
       <NativeSelect className="max-w-xs" value={status} onChange={(e) => setStatus(e.target.value)}>
         <option value="">All statuses</option>
         <option value="ISSUED">Issued</option>

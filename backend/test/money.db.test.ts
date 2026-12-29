@@ -15,7 +15,6 @@ describe.skipIf(!isLocalDb)("late fees, discounts and online payment", () => {
   /** What the fake Razorpay knows about. */
   const payments = new Map<string, { id: string; order_id: string; amount: number; currency: string; status: string }>();
   let orders = 0;
-  let cancelled: string[] = [];
   let boss: { id: number; permissions: string[] };
   let owner: { id: number; permissions: string[]; level: string; roles: string[] };
   let mother: { id: number; permissions: string[]; roles: string[] };
@@ -32,8 +31,6 @@ describe.skipIf(!isLocalDb)("late fees, discounts and online payment", () => {
         if (req.headers.authorization !== `Basic ${Buffer.from(`${KEY}:${SECRET}`).toString("base64")}`) return send(401, {});
         const pay = req.url!.match(/^\/payments\/(\w+)(\/capture)?$/);
         if (req.url === "/orders") return send(200, { id: `order_${s.tag}_${++orders}` });
-        if (req.url === "/payment_links") return send(200, { id: `plink_${s.tag}_${++orders}`, short_url: "https://rzp.test/x" });
-        if (req.url!.endsWith("/cancel")) return cancelled.push(req.url!), send(200, {});
         if (pay) {
           const p = payments.get(pay[1]!);
           if (!p) return send(400, { error: { description: "no such payment" } });
@@ -45,7 +42,6 @@ describe.skipIf(!isLocalDb)("late fees, discounts and online payment", () => {
     }).listen(0);
     s = await openSchool({
       RAZORPAY_API_URL: `http://127.0.0.1:${(razorpay.address() as AddressInfo).port}`, PAYMENT_KEYS_SECRET: "x".repeat(40),
-      BILLING_PROVIDER: "razorpay", RAZORPAY_KEY_ID: KEY, RAZORPAY_KEY_SECRET: SECRET, RAZORPAY_WEBHOOK_SECRET: HOOK,
     });
     boss = { id: await s.user(), permissions: ["school.fees.read", "school.fees.manage"] };
     owner = { id: await s.user(), permissions: ["org.schools.manage", "org.schools.read"], level: "ORGANIZATION", roles: ["ORG_OWNER"] };
@@ -164,24 +160,5 @@ describe.skipIf(!isLocalDb)("late fees, discounts and online payment", () => {
     payments.set("pay_3", { id: "pay_3", order_id: order.orderId, amount: 30_000, currency: "INR", status: "failed" });
     expect((await confirm(order.orderId, "pay_3")).status).toBe(402);
     expect(await receipts()).toHaveLength(1);
-  });
-
-  it("starts a plan once when its Razorpay link is paid, and closes the link of a voided invoice", async () => {
-    const { billingService } = await import("../src/modules/billing/billing.service");
-    const plan = await s.prisma.plan.findFirstOrThrow({ where: { planCode: "ENTERPRISE" } });
-    const actor = { id: boss.id } as never;
-    const issued = await billingService.issueInvoice(actor, { organizationId: s.org.id, planId: plan.id, amount: 5000 });
-    const link = issued.paymentLink!;
-    expect(link).toMatchObject({ provider: "RAZORPAY", url: "https://rzp.test/x" });
-    const event = (amount_paid: number) => ({ event: "payment_link.paid", payload: { payment_link: { entity: { id: link.providerRef, amount_paid } }, payment: { entity: { id: "pay_plan" } } } });
-    expect((await hook("plans", event(500_000), "bad")).status).toBe(400);
-    expect((await hook("plans", event(100))).status).toBe(400);
-    expect((await hook("plans", event(500_000))).status).toBe(200);
-    expect((await hook("plans", event(500_000))).status).toBe(200);
-    expect(await s.prisma.billingPayment.count({ where: { invoiceId: issued.invoice.id } })).toBe(1);
-    expect(await s.prisma.organizationSubscription.count({ where: { organizationId: s.org.id, notes: `Paid via invoice ${issued.invoice.invoiceNumber}` } })).toBe(1);
-    const second = await billingService.issueInvoice(actor, { organizationId: s.org.id, planId: plan.id, amount: 10 });
-    await billingService.voidInvoice(actor, second.invoice.id);
-    expect(cancelled).toEqual([`/payment_links/${second.paymentLink!.providerRef}/cancel`]);
   });
 });

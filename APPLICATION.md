@@ -143,7 +143,7 @@ No SMS, WhatsApp or email is sent for these. Email is used only for password res
 | Starting roles | `backend/prisma/role-templates.ts` |
 | Plans and modules | `backend/src/common/entitlements.ts` |
 | Messages, activity record, events | `backend/src/common/notify.ts`, `audit.ts` and `activity.ts`, `events.ts` |
-| Tables (103) | `backend/prisma/schema.prisma` |
+| Tables (104) | `backend/prisma/schema.prisma` |
 
 ## 9. Running and testing
 
@@ -173,6 +173,7 @@ Nearly everything left in phases 2 to 5 needs new database tables.
 
 - Two migration files (`20260811000000_multi_tenant_phase1` and `20260811010000_production_rbac`) start with a hidden character that makes `prisma migrate deploy` fail on an **empty** database.
 - `SUPER_ADMIN_PASSWORD` falls back to a known default if it is not set. Set it before going live.
+- There are two kinds of Razorpay account: the platform's own for subscriptions (Super Admin, Billing) and one per school for fees (owner, school page).
 - Razorpay has been tested only with a stand-in. Try it with test keys before taking real money. Refunds in the app do not send money back through Razorpay.
 - Uploaded files are on the server's own disk (`UPLOAD_DIR`), so they need their own backup.
 - A signed-out device can keep working until its 15-minute token ends.

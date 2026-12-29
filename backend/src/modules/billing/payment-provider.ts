@@ -1,8 +1,9 @@
 import { randomBytes } from "crypto";
 import { config } from "../../config";
 import { AppError } from "../../common/AppError";
-import { razorpay, toPaise } from "../../infrastructure/razorpay/razorpay.client";
+import { razorpay, toPaise, type RazorpayKeys } from "../../infrastructure/razorpay/razorpay.client";
 import type { BillingInvoice } from "../../generated/prisma";
+import { platformKeys, practiceAllowed } from "./platform-account";
 
 export type PaymentLinkCreateResult = {
   url: string;
@@ -36,15 +37,12 @@ export class MockPaymentProvider implements PaymentProvider {
 /** Razorpay Payment Links, paid into the platform's own account. The webhook settles them. */
 export class RazorpayPaymentProvider implements PaymentProvider {
   readonly name = "RAZORPAY" as const;
+  constructor(private readonly keys: RazorpayKeys) {}
 
   async createPaymentLink(
     invoice: BillingInvoice & { plan?: { planName: string } },
   ): Promise<PaymentLinkCreateResult> {
-    const { keyId, keySecret, webhookSecret } = config.razorpay;
-    if (!keyId || !keySecret || !webhookSecret) {
-      throw new AppError("Razorpay is not set up. Add RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET on the server.", 503);
-    }
-    const link = await razorpay.createPaymentLink(config.razorpay, {
+    const link = await razorpay.createPaymentLink(this.keys, {
       amount: toPaise(Number(invoice.amount)),
       currency: "INR",
       reference_id: invoice.invoiceNumber,
@@ -61,9 +59,9 @@ export class RazorpayPaymentProvider implements PaymentProvider {
   }
 }
 
-export function getPaymentProvider(): PaymentProvider {
-  if (config.billingProvider === "razorpay") {
-    return new RazorpayPaymentProvider();
-  }
-  return new MockPaymentProvider();
+export async function getPaymentProvider(): Promise<PaymentProvider> {
+  const keys = await platformKeys();
+  if (keys) return new RazorpayPaymentProvider(keys);
+  if (await practiceAllowed()) return new MockPaymentProvider();
+  throw new AppError("Connect Razorpay on the Billing page first, so this invoice can be paid.", 409);
 }

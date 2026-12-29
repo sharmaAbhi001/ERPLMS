@@ -5,10 +5,10 @@ import { AppError } from "../../common/AppError";
 import { writeAuditLog } from "../../common/audit";
 import { activateOrgPlan } from "../../common/entitlements";
 import { assertOrgAccess, getUserOrgId } from "../../common/tenant";
-import { config } from "../../config";
 import type { AuthUser } from "../../types/express";
 import { razorpay } from "../../infrastructure/razorpay/razorpay.client";
 import { getPaymentProvider } from "./payment-provider";
+import { platformKeys, practiceAllowed } from "./platform-account";
 
 /**
  * Allocates the next invoice number atomically.
@@ -150,10 +150,9 @@ export class BillingService {
       }),
     );
 
-    const provider = getPaymentProvider();
     let created;
     try {
-      created = await provider.createPaymentLink(invoice);
+      created = await (await getPaymentProvider()).createPaymentLink(invoice);
     } catch (error) {
       // Nobody could pay it, so it must not stay open.
       await prisma.billingInvoice.update({ where: { id: invoice.id }, data: { status: "VOID" } });
@@ -209,7 +208,7 @@ export class BillingService {
    * app), so it must refuse to run anywhere a real payment could have been expected.
    */
   async mockPay(token: string) {
-    if (config.billingProvider !== "mock") {
+    if (!(await practiceAllowed())) {
       throw new AppError(
         "This payment link must be settled through the payment provider",
         400,
@@ -288,7 +287,11 @@ export class BillingService {
     }
     // Close it at Razorpay first, or the customer could still pay a cancelled invoice.
     const open = await prisma.billingPaymentLink.findMany({ where: { invoiceId, status: "PENDING", provider: "RAZORPAY" } });
-    for (const link of open) if (link.providerRef) await razorpay.cancelPaymentLink(config.razorpay, link.providerRef);
+    if (open.length) {
+      const keys = await platformKeys();
+      if (!keys) throw new AppError("Connect Razorpay on the Billing page first, so the payment link can be closed.", 409);
+      for (const link of open) if (link.providerRef) await razorpay.cancelPaymentLink(keys, link.providerRef);
+    }
     const updated = await prisma.billingInvoice.update({
       where: { id: invoiceId },
       data: { status: "VOID" },

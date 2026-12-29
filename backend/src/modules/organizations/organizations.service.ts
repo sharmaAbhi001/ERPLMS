@@ -7,6 +7,7 @@ import { assertOrgAccess, getUserOrgId } from "../../common/tenant";
 import { canAssignSchoolAdmin, findAssignableRole, seedOrganizationRoles } from "../../common/rbac";
 import { activateOrgPlan } from "../../common/entitlements";
 import { billingService } from "../billing/billing.service";
+import { assertCanCollect } from "../billing/platform-account";
 import { sessionStore } from "../auth/session.store";
 import type { AuthUser } from "../../types/express";
 import type { Prisma } from "../../generated/prisma";
@@ -230,6 +231,8 @@ export class OrganizationsService {
     if (existingUser) throw new AppError("Email already registered", 409);
     const existingSlug = await prisma.organization.findUnique({ where: { slug } });
     if (existingSlug) throw new AppError("Organization slug already taken", 409);
+
+    if (body.billingMode === "COLLECT") await assertCanCollect();
 
     // Checked before anything is saved, so a missing plan cannot leave a half-made organization.
     const plan = await prisma.plan.findUnique({ where: { planCode: body.planCode } });

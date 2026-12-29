@@ -8,6 +8,12 @@ What was changed, for which feature. Newest first. Everything is on the `main` b
 
 ## 29 December 2026, second part
 
+### Two separate Razorpay accounts
+- **What:** subscription money goes to the platform's own account, connected by the Super Admin on the Billing page. School fees go to each school's own account, connected by the owner on the school page. The two never mix.
+- **Safety:** the practice payment page, which marks an invoice paid without money, stops working once Razorpay is connected, and never runs in production.
+- **Where:** `backend/src/modules/billing/platform-account.ts`, `frontend/src/pages/super/SubscriptionPayments.tsx`, `frontend/src/components/razorpay-key-dialog.tsx`
+- **Database:** one new table, `PlatformPaymentAccount`.
+
 ### Move to next year
 - **What:** Students > Move to next year. The next class for every section is filled in already. Mark who stays back, press Prepare, then Start. Prepare can be undone until the year starts. Teacher assignments, class teachers and fee plans are copied. The last class finishes school. Parents still see fees left from the year before.
 - **Where:** `backend/src/modules/year-move/`, `frontend/src/pages/session/YearMovePage.tsx`
@@ -104,5 +110,5 @@ What was changed, for which feature. Newest first. Everything is on the `main` b
 1. **Roles: done on 29 December 2026.** The three new roles were added, and plain Staff lost access to student, class, attendance and fee records. Still to do by hand: give the receptionist and the librarian their new roles on the Staff page. To check again, run `npx tsx prisma/apply-role-update.ts` in `backend/`; without `--apply` it writes nothing.
 2. **New tables: done on 29 December 2026.** The migration `20261229180000_calendar_discounts_online_fees` is applied.
 3. **Razorpay.** Set `PAYMENT_KEYS_SECRET` on the server (a long random text; keep it, because saved keys cannot be read without it). Then the owner connects the school on its page and adds the webhook address shown there in Razorpay, for the event `payment.captured`.
-4. **Plan invoices through Razorpay** (optional). Set `BILLING_PROVIDER=razorpay`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`, and add the webhook `/api/payments/razorpay/plans` for the event `payment_link.paid`.
+4. **Subscription payments.** Run `npx prisma migrate deploy` in `backend/` for the table `PlatformPaymentAccount` (migration `20261229190000_platform_payment_account`). Then the Super Admin connects Razorpay on the Billing page and adds the webhook address shown there, for the event `payment_link.paid`. The `RAZORPAY_*` server settings still work, but the key saved on the page is used first.
 5. **Uploaded files** are kept in the server folder set by `UPLOAD_DIR`. Use a folder that is backed up and is not wiped on each release.

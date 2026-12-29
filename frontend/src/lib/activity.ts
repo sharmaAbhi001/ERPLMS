@@ -21,6 +21,7 @@ const SENTENCE: Record<string, string> = {
   FEE_DISCOUNT_CREATED: "Added a discount",
   FEE_DISCOUNT_GIVEN: "Gave a discount",
   FEE_DISCOUNT_STOPPED: "Stopped a discount and added back fees",
+  PLATFORM_PAYMENT_ACCOUNT_CHANGED: "Changed the Razorpay account for subscriptions",
   ONLINE_PAYMENT_SETTINGS_CHANGED: "Changed the online payment settings",
   STUDENT_DOCUMENT_DELETED: "Deleted a document",
   YEAR_MOVE_PREPARED: "Prepared classes for the next year",
