@@ -225,6 +225,10 @@ export class OrganizationsService {
     const existingSlug = await prisma.organization.findUnique({ where: { slug } });
     if (existingSlug) throw new AppError("Organization slug already taken", 409);
 
+    // Checked before anything is saved, so a missing plan cannot leave a half-made organization.
+    const plan = await prisma.plan.findUnique({ where: { planCode: body.planCode } });
+    if (!plan || plan.isDeleted) throw new AppError(`Plan ${body.planCode} not found`, 500);
+
     const passwordHash = await hashPassword(body.owner.password);
 
     const result = await prisma.$transaction(
@@ -307,9 +311,6 @@ export class OrganizationsService {
       organizationId: result.organization.id,
       metadata: { ownerEmail: email, slug, planCode: body.planCode, billingMode: body.billingMode },
     });
-
-    const plan = await prisma.plan.findUnique({ where: { planCode: body.planCode } });
-    if (!plan) throw new AppError(`Plan ${body.planCode} not found`, 500);
 
     const amount =
       body.amount ??

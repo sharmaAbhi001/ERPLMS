@@ -4,6 +4,7 @@ export {
   cacheInvalidate,
   cacheInvalidatePrefix,
   cacheKeys,
+  invalidateOrgReports,
   invalidateSchoolDashboards,
   invalidateStudentRoster,
 } from "./cache";

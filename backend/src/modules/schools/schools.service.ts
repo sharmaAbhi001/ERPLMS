@@ -5,6 +5,7 @@ import { writeAuditLog } from "../../common/audit";
 import { getUserOrgId, assertSchoolScope } from "../../common/tenant";
 import { seedSchoolRoles } from "../../common/rbac";
 import { ensureOrgEnterpriseSubscription, ensureSchoolSubscription } from "../../common/entitlements";
+import { invalidateOrgReports } from "../../infrastructure/cache";
 import type { AuthUser } from "../../types/express";
 
 const createSchoolSchema = z.object({
@@ -13,7 +14,8 @@ const createSchoolSchema = z.object({
     .string()
     .min(2)
     .max(32)
-    .regex(/^[A-Za-z0-9_-]+$/),
+    .regex(/^[A-Za-z0-9_-]+$/)
+    .optional(),
   schoolDescription: z.string().optional(),
   schoolAddress: z.string().optional(),
   schoolCity: z.string().optional(),
@@ -30,6 +32,20 @@ const createSchoolSchema = z.object({
   boardType: z.string().optional(),
   notes: z.string().optional(),
 });
+
+/** "Sunrise Public School" becomes SPS01, or the next free number. */
+async function nextSchoolCode(name: string) {
+  const letters = name.toUpperCase().match(/[A-Z0-9]+/g) ?? [];
+  const initials = letters.length > 1 ? letters.map((w) => w[0]).join("") : (letters[0] ?? "").slice(0, 3);
+  const prefix = initials.length >= 2 ? initials.slice(0, 6) : "SCH";
+  const taken = new Set(
+    (await prisma.school.findMany({ where: { schoolCode: { startsWith: prefix } }, select: { schoolCode: true } })).map((s) => s.schoolCode),
+  );
+  for (let n = 1; ; n++) {
+    const code = `${prefix}${String(n).padStart(2, "0")}`;
+    if (!taken.has(code)) return code;
+  }
+}
 
 export class SchoolsService {
   async listForUser(user: AuthUser) {
@@ -80,7 +96,7 @@ export class SchoolsService {
     }
     const orgId = getUserOrgId(user);
     const body = createSchoolSchema.parse(input);
-    const code = body.schoolCode.toUpperCase();
+    const code = body.schoolCode?.toUpperCase() ?? (await nextSchoolCode(body.schoolName));
 
     const existing = await prisma.school.findUnique({ where: { schoolCode: code } });
     if (existing) throw new AppError("School code already exists", 409);
@@ -127,6 +143,7 @@ export class SchoolsService {
 
     await ensureOrgEnterpriseSubscription(orgId);
     await ensureSchoolSubscription(school.id, orgId);
+    await invalidateOrgReports(orgId);
 
     return school;
   }
@@ -137,14 +154,19 @@ export class SchoolsService {
       throw new AppError("Access denied", 403);
     }
     const body = createSchoolSchema.partial().parse(input);
-    return prisma.school.update({
+    // An emptied box means "not added", not a blank value.
+    const { schoolName, schoolCode, ...details } = body;
+    const school = await prisma.school.update({
       where: { id },
       data: {
-        ...body,
-        schoolCode: body.schoolCode ? body.schoolCode.toUpperCase() : undefined,
-        schoolEmail: body.schoolEmail === "" ? null : body.schoolEmail,
+        ...Object.fromEntries(Object.entries(details).map(([key, value]) => [key, value === "" ? null : value])),
+        schoolName,
+        schoolCode: schoolCode ? schoolCode.toUpperCase() : undefined,
       },
     });
+    await writeAuditLog({ action: "SCHOOL_UPDATED", entityType: "School", entityId: id, userId: user.id, organizationId: school.organizationId, metadata: { fields: Object.keys(body) } });
+    await invalidateOrgReports(school.organizationId);
+    return school;
   }
 }
 

@@ -26,4 +26,12 @@ router.get(
   ),
 );
 
+router.get(
+  "/schools/:schoolId",
+  asyncHandler(async (req: Request, res: Response) => {
+    const schoolId = z.coerce.number().int().positive().parse(req.params.schoolId);
+    return sendSuccess(res, await orgReportsService.school(req.user!, schoolId, querySchema.parse(req.query).year), "School details");
+  }),
+);
+
 export const orgReportsRoutes = router;

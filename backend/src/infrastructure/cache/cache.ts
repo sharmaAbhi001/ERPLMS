@@ -79,6 +79,11 @@ export async function cacheInvalidatePrefix(pattern: string): Promise<void> {
   await redisDelByPattern(pattern);
 }
 
+/** After a school or academic year changes, the organization's figures must not lag behind. */
+export async function invalidateOrgReports(orgId: number): Promise<void> {
+  await cacheInvalidatePrefix(`${PREFIX}:org:${orgId}:report:*`);
+}
+
 export async function invalidateSchoolDashboards(opts: {
   schoolId: number;
   academicYearId?: number | null;

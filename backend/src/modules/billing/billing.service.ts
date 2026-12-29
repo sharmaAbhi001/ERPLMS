@@ -20,17 +20,12 @@ import { getPaymentProvider } from "./payment-provider";
 async function nextInvoiceNumber(tx: Prisma.TransactionClient) {
   const year = new Date().getFullYear();
   const prefix = `INV-${year}-`;
-  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`billing_invoice_no:${year}`}))`;
+  // $executeRaw, not $queryRaw: the function returns void, which $queryRaw cannot read.
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`billing_invoice_no:${year}`}))`;
   const rows = await tx.$queryRaw<Array<{ maxSeq: number | null }>>`
-    SELECT MAX(
-      CASE
-        WHEN "invoiceNumber" ~ ${`^${prefix}[0-9]+$`}
-        THEN CAST(SUBSTRING("invoiceNumber" FROM ${prefix.length + 1}) AS INTEGER)
-        ELSE 0
-      END
-    ) AS "maxSeq"
+    SELECT MAX(CAST(split_part("invoiceNumber", '-', 3) AS INTEGER)) AS "maxSeq"
     FROM "BillingInvoice"
-    WHERE "invoiceNumber" LIKE ${`${prefix}%`}
+    WHERE "invoiceNumber" ~ ${`^${prefix}[0-9]+$`}
   `;
   const next = Number(rows[0]?.maxSeq ?? 0) + 1;
   return `${prefix}${String(next).padStart(5, "0")}`;

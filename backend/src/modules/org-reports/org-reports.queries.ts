@@ -14,6 +14,15 @@ export async function studentsBySchool(yearIds: number[]) {
   return new Map(rows.map((r) => [r.schoolId, r._count._all]));
 }
 
+export async function studentsByClass(yearId: number) {
+  return prisma.$queryRaw<Array<{ className: string; students: number }>>(Prisma.sql`
+    SELECT c."className", COUNT(*)::int AS students
+    FROM "StudentEnrollment" e
+    JOIN "Class" c ON c.id = e."classId"
+    WHERE e."academicYearId" = ${yearId} AND e.status = 'ACTIVE'
+    GROUP BY c."className"`);
+}
+
 export async function teachersBySchool(schoolIds: number[]) {
   const rows = await prisma.teacher.groupBy({
     by: ["schoolId"],

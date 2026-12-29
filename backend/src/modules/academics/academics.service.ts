@@ -3,6 +3,7 @@ import { prisma } from "../../infrastructure/prisma/prisma.client";
 import { AppError } from "../../common/AppError";
 import { writeAuditLog } from "../../common/audit";
 import { getUserOrgId } from "../../common/tenant";
+import { invalidateOrgReports } from "../../infrastructure/cache";
 import type { AuthUser } from "../../types/express";
 import {
   CACHE_TTL,
@@ -255,6 +256,8 @@ export class AcademicsService {
       ...years.map((y) => cacheKeys.session(y.id)),
       ...years.map((y) => cacheKeys.terms(schoolId, y.id)),
     );
+    const school = await prisma.school.findUnique({ where: { id: schoolId }, select: { organizationId: true } });
+    if (school) await invalidateOrgReports(school.organizationId);
   }
 }
 

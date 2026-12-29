@@ -63,6 +63,18 @@ describe.skipIf(!local)("organization reports", () => {
     expect(data.attention.every((a: any) => a.schoolId === school.id)).toBe(true);
   });
 
+  it("describes one school, and refuses another organization's", async () => {
+    const { data } = await get("/overview", as("four-schools"));
+    const school = data.schools[0];
+    const one = await get(`/schools/${school.id}`, as("four-schools"));
+    expect(one.status).toBe(200);
+    expect(one.data.levels.reduce((t: number, l: any) => t + l.students, 0)).toBe(school.students);
+    expect(one.data.years[0].isCurrent).toBe(true);
+    const foreign = org.get("one-school")!.schools[0]!.id;
+    expect((await get(`/schools/${foreign}`, as("four-schools"))).status).toBe(403);
+    expect((await get("/schools/999999", as("four-schools"))).status).toBe(404);
+  });
+
   it("reports a module outside the plan as null, not zero", async () => {
     const { data } = await get("/overview", as("four-schools"));
     expect(data.schools.find((s: any) => s.name === "Little Flower School").marks).toBeNull();

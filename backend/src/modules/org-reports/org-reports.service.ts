@@ -6,6 +6,7 @@ import { isLowAttendance, isLowFees, pct, schoolStatus } from "../../common/scho
 import { getUserOrgId } from "../../common/tenant";
 import { CACHE_TTL, cacheGetOrSet, cacheKeys } from "../../infrastructure/cache";
 import type { AuthUser } from "../../types/express";
+import { CLASS_LEVELS, classLevel } from "./class-level";
 import * as q from "./org-reports.queries";
 import { isoDay, monthKey, monthName, pickYear, reportDay, schoolToday } from "./report-dates";
 
@@ -58,6 +59,46 @@ export class OrgReportsService {
     };
   }
 
+  /** Everything about one school that the overview figures do not already say. */
+  async school(user: AuthUser, schoolId: number, yearName?: string) {
+    await assertSchoolAccess(user, schoolId);
+    const s = await prisma.school.findUniqueOrThrow({
+      where: { id: schoolId },
+      select: {
+        id: true, schoolName: true, schoolCode: true, status: true, boardType: true, principalName: true,
+        schoolAddress: true, schoolCity: true, schoolState: true, schoolZipCode: true,
+        schoolPhoneNumber: true, schoolEmail: true, schoolWebsite: true,
+        academicYears: { orderBy: { startDate: "desc" }, include: { _count: { select: { studentEnrollments: { where: { status: "ACTIVE" } } } } } },
+      },
+    });
+    const year = pickYear(s.academicYears, schoolToday(), yearName);
+    const classes = year ? await q.studentsByClass(year.id) : [];
+    const levels = new Map<string, number>();
+    for (const c of classes) levels.set(classLevel(c.className), (levels.get(classLevel(c.className)) ?? 0) + c.students);
+    return {
+      id: s.id,
+      name: s.schoolName,
+      code: s.schoolCode,
+      active: s.status === "ACTIVE",
+      board: s.boardType,
+      principal: s.principalName,
+      address: [s.schoolAddress, s.schoolCity, s.schoolState, s.schoolZipCode].filter(Boolean).join(", ") || null,
+      street: s.schoolAddress,
+      city: s.schoolCity,
+      state: s.schoolState,
+      pin: s.schoolZipCode,
+      phone: s.schoolPhoneNumber,
+      email: s.schoolEmail,
+      website: s.schoolWebsite,
+      year: year ? { id: year.id, name: year.academicYear } : null,
+      levels: CLASS_LEVELS.flatMap((name) => (levels.has(name) ? [{ name, students: levels.get(name)! }] : [])),
+      years: s.academicYears.map((y) => ({
+        id: y.id, name: y.academicYear, status: y.status, isCurrent: y.isCurrent,
+        startDate: isoDay(y.startDate), endDate: isoDay(y.endDate), students: y._count.studentEnrollments,
+      })),
+    };
+  }
+
   async overview(user: AuthUser, query: ReportQuery) {
     const scope = await this.scope(user, query);
     // A school-bound account must never share the organization-wide cache entry.
@@ -80,6 +121,8 @@ export class OrgReportsService {
         id: true,
         schoolName: true,
         schoolCity: true,
+        boardType: true,
+        principalName: true,
         academicYears: {
           select: { id: true, schoolId: true, academicYear: true, startDate: true, endDate: true, status: true, isCurrent: true },
         },
@@ -140,6 +183,8 @@ export class OrgReportsService {
         id: s.id,
         name: s.schoolName,
         city: s.schoolCity,
+        board: s.boardType,
+        principal: s.principalName,
         year: year ? { id: year.id, name: year.academicYear } : null,
         students: studentCount,
         teachers: teachers.get(s.id) ?? 0,
