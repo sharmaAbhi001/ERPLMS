@@ -146,7 +146,7 @@ describe.skipIf(!local)("organization reports", () => {
     expect(data.totals.others).toBe(await prisma.staff.count({ where: { user: { organizationId, isActive: true, teacher: null } } }));
     const foreign = org.get("one-school")!.schools[0]!.id;
     const own = org.get("four-schools")!.schools[0]!.id;
-    for (const report of ["fees", "attendance", "exams", "staff"]) {
+    for (const report of ["fees", "attendance", "exams", "staff", "plan"]) {
       expect((await get(`/${report}?schoolId=${foreign}`, as("four-schools"))).status, report).toBe(403);
       expect((await get(`/${report}`, as("four-schools", { roleCodes: ["PARENT"] }))).status, report).toBe(403);
       const bound = await get(`/${report}`, as("four-schools", { schoolId: own, accessLevel: "SCHOOL" }));

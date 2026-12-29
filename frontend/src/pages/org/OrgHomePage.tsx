@@ -7,6 +7,7 @@ import { OrgOverviewPage } from "@/pages/org/OrgOverviewPage";
 import { OrgSchoolListPage } from "@/pages/org/OrgSchoolListPage";
 import { OrgSchoolPage } from "@/pages/org/OrgSchoolPage";
 import { OrgSchoolsPage } from "@/pages/org/OrgSchoolsPage";
+import { OrgUsersPage } from "@/pages/org/OrgUsersPage";
 import { SchoolSessionsPage } from "@/pages/org/SchoolSessionsPage";
 
 /*
@@ -32,4 +33,10 @@ export function OrgSchoolRoute() {
   const { user } = useAuth();
   const { schoolId } = useParams();
   return managesAllSchools(user) ? <OrgSchoolPage key={schoolId} /> : <SchoolSessionsPage />;
+}
+
+/** The owner's Staff page lists people too, so the older list is only for school admins. */
+export function OrgUsersRoute() {
+  const { user } = useAuth();
+  return managesAllSchools(user) ? <Navigate to="/org/staff" replace /> : <OrgUsersPage />;
 }

@@ -264,6 +264,24 @@ export class OrgReportsService {
     return { schools, office, totals: { teachers: t, others: sum(schools, (s) => s.others) + office, students: n, perTeacher: perTeacher(n, t) } };
   }
 
+  /** The plan in force, and which modules each school really has after its own changes. */
+  async plan(user: AuthUser, query: ReportQuery) {
+    const at = await this.setting(user, query);
+    const [subscription, modules] = await Promise.all([
+      prisma.organizationSubscription.findFirst({
+        where: { organizationId: at.organizationId, status: "ACTIVE", expiresAt: { gte: new Date() } },
+        orderBy: { createdAt: "desc" },
+        select: { expiresAt: true, plan: { select: { planCode: true, planName: true } } },
+      }),
+      prisma.platformModule.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" }, select: { moduleCode: true, moduleName: true } }),
+    ]);
+    return {
+      plan: subscription && { code: subscription.plan.planCode, name: subscription.plan.planName, endsOn: isoDay(subscription.expiresAt) },
+      modules: modules.map((m) => ({ code: m.moduleCode, name: m.moduleName })),
+      schools: at.schools.map((s) => ({ id: s.id, name: s.name, modules: [...s.modules] })),
+    };
+  }
+
   async overview(user: AuthUser, query: ReportQuery) {
     const scope = await this.scope(user, query);
     // A school-bound account must never share the organization-wide cache entry.

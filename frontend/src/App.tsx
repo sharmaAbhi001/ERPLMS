@@ -15,13 +15,12 @@ import {
   SuperAuditPage,
   SuperUsersPage,
 } from "@/pages/super/SuperAdminPages";
-import { OrgAddSchoolRoute, OrgHomePage, OrgSchoolRoute, OrgSchoolsRoute } from "@/pages/org/OrgHomePage";
+import { OrgAddSchoolRoute, OrgHomePage, OrgSchoolRoute, OrgSchoolsRoute, OrgUsersRoute } from "@/pages/org/OrgHomePage";
 import { OrgAttendancePage } from "@/pages/org/OrgAttendancePage";
 import { OrgExamsPage } from "@/pages/org/OrgExamsPage";
 import { OrgFeesPage } from "@/pages/org/OrgFeesPage";
 import { OrgStaffPage } from "@/pages/org/OrgStaffPage";
 import { OrgRbacPage } from "@/pages/org/OrgRbacPage";
-import { OrgUsersPage } from "@/pages/org/OrgUsersPage";
 import { OrgPlanPage } from "@/pages/org/OrgPlanPage";
 import { SuperBillingPage } from "@/pages/super/SuperBillingPage";
 import { MockPayPage } from "@/pages/MockPayPage";
@@ -149,7 +148,7 @@ export default function App() {
                   />
                 }
               >
-                <Route path="users" element={<OrgUsersPage />} />
+                <Route path="users" element={<OrgUsersRoute />} />
               </Route>
               <Route element={<RequireAuth permission="org.staff.read" />}>
                 <Route path="staff" element={<OrgStaffPage />} />
