@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import { Children, type ComponentProps, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -34,7 +34,8 @@ export function PortalButton({ main = false, className, ...props }: ComponentPro
 
 /** Number cards: at most four in a row. The first one is the page's most important number. */
 export function NumberCards({ children }: { children: ReactNode }) {
-  return <section aria-label="Key numbers" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{children}</section>;
+  const three = Children.count(children) === 3;
+  return <section aria-label="Key numbers" className={cn("grid gap-4", three ? "sm:grid-cols-3" : "sm:grid-cols-2 xl:grid-cols-4")}>{children}</section>;
 }
 
 export function NumberCard({ label, value, note, lead = false }: { label: string; value: string; note: string; lead?: boolean }) {

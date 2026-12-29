@@ -11,6 +11,7 @@ import {
   getUserOrgId,
   writeAuditLog,
 } from "../../common";
+import type { PermissionScopeLevel } from "../../generated/prisma";
 import { prisma } from "../../infrastructure/prisma/prisma.client";
 import { assertSchoolAccess } from "../../common/schoolAccess";
 import {
@@ -29,6 +30,19 @@ function roleWithPermissionsInclude() {
       },
     },
   } as const;
+}
+
+/**
+ * A school's role may only hold school permissions, and an organization's role never the
+ * platform's. Otherwise whoever edits a school role could give themselves the organization.
+ */
+async function permissionsForLevel(codes: string[], levels: PermissionScopeLevel[]) {
+  const wanted = [...new Set(codes)];
+  const perms = await prisma.permission.findMany({
+    where: { permissionCode: { in: wanted }, scopeLevel: { in: levels }, isActive: true, isDeleted: false },
+  });
+  if (perms.length !== wanted.length) throw new AppError("Some of these permissions cannot be given to this role", 400);
+  return perms;
 }
 
 class RbacController {
@@ -81,13 +95,7 @@ class RbacController {
       throw new AppError("ORG_OWNER cannot have empty permissions", 400);
     }
 
-    const perms = await prisma.permission.findMany({
-      where: {
-        permissionCode: { in: body.permissionCodes },
-        isActive: true,
-        isDeleted: false,
-      },
-    });
+    const perms = await permissionsForLevel(body.permissionCodes, ["SCHOOL", "ORGANIZATION"]);
 
     await prisma.$transaction(async (tx) => {
       await tx.rolePermission.deleteMany({ where: { roleId } });
@@ -136,13 +144,7 @@ class RbacController {
     });
     if (!role) throw new AppError("School role not found", 404);
 
-    const perms = await prisma.permission.findMany({
-      where: {
-        permissionCode: { in: body.permissionCodes },
-        isActive: true,
-        isDeleted: false,
-      },
-    });
+    const perms = await permissionsForLevel(body.permissionCodes, ["SCHOOL"]);
 
     await prisma.$transaction(async (tx) => {
       await tx.rolePermission.deleteMany({ where: { roleId } });

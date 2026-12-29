@@ -25,6 +25,14 @@ router.get(
     sendSuccess(res, await orgReportsService.overview(req.user!, querySchema.parse(req.query)), "Organization overview"),
   ),
 );
+for (const report of ["fees", "attendance", "exams", "staff"] as const) {
+  router.get(
+    `/${report}`,
+    asyncHandler(async (req: Request, res: Response) =>
+      sendSuccess(res, await orgReportsService[report](req.user!, querySchema.parse(req.query)), `Organization ${report}`),
+    ),
+  );
+}
 
 router.get(
   "/schools/:schoolId",

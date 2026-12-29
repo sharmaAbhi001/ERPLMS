@@ -16,7 +16,9 @@ import {
   SuperUsersPage,
 } from "@/pages/super/SuperAdminPages";
 import { OrgAddSchoolRoute, OrgHomePage, OrgSchoolRoute, OrgSchoolsRoute } from "@/pages/org/OrgHomePage";
-import { OrgComingPage } from "@/pages/org/OrgComingPage";
+import { OrgAttendancePage } from "@/pages/org/OrgAttendancePage";
+import { OrgExamsPage } from "@/pages/org/OrgExamsPage";
+import { OrgFeesPage } from "@/pages/org/OrgFeesPage";
 import { OrgStaffPage } from "@/pages/org/OrgStaffPage";
 import { OrgRbacPage } from "@/pages/org/OrgRbacPage";
 import { OrgUsersPage } from "@/pages/org/OrgUsersPage";
@@ -133,9 +135,9 @@ export default function App() {
             <Route path="/org" element={<OrgLayout />}>
               <Route index element={<OrgHomePage />} />
               <Route element={<RequireAuth permission="org.schools.read" />}>
-                <Route path="fees" element={<OrgComingPage title="Fees" />} />
-                <Route path="attendance" element={<OrgComingPage title="Attendance" />} />
-                <Route path="exams" element={<OrgComingPage title="Exams" />} />
+                <Route path="fees" element={<OrgFeesPage />} />
+                <Route path="attendance" element={<OrgAttendancePage />} />
+                <Route path="exams" element={<OrgExamsPage />} />
               </Route>
               <Route path="schools" element={<OrgSchoolsRoute />} />
               <Route path="schools/new" element={<OrgAddSchoolRoute />} />

@@ -43,6 +43,8 @@ export class OrganizationsController {
         pageSize: z.coerce.number().int().positive().max(100).optional(),
         q: z.string().optional(),
         role: z.string().optional(),
+        /** "staff" leaves out students and parents. */
+        kind: z.enum(["staff"]).optional(),
         schoolId: z.coerce.number().int().positive().optional(),
         status: z.enum(["active", "inactive", "all"]).optional(),
       })

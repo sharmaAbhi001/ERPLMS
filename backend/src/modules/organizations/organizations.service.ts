@@ -609,6 +609,7 @@ export class OrganizationsService {
       pageSize?: number;
       q?: string;
       role?: string;
+      kind?: "staff";
       schoolId?: number;
       status?: "active" | "inactive" | "all";
     },
@@ -627,6 +628,7 @@ export class OrganizationsService {
       ...(query.role
         ? { roles: { some: { role: { roleCode: query.role } } } }
         : {}),
+      ...(query.kind === "staff" ? { student: null, parent: null } : {}),
       ...(query.q?.trim()
         ? {
             OR: [
