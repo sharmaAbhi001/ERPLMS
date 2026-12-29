@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readScope, saveScope, withScope } from "@/lib/org-scope-url";
+import { pathForSchool, readScope, saveScope, schoolInPath, withScope } from "@/lib/org-scope-url";
 
 const store = new Map<string, string>();
 beforeEach(() => {
@@ -24,4 +24,17 @@ describe("organization scope", () => {
     expect(readScope("")).toEqual({ school: null, year: null });
   });
   it("ignores a school that is not a number", () => expect(readScope("?school=abc").school).toBeNull());
+});
+
+describe("a school's own page", () => {
+  it("uses the school in the address", () => {
+    expect(schoolInPath("/org/schools/7")).toBe(7);
+    expect(schoolInPath("/org/schools/new")).toBeNull();
+    expect(schoolInPath("/org/fees")).toBeNull();
+  });
+  it("follows the school picker", () => {
+    expect(pathForSchool("/org/schools/7", 9)).toBe("/org/schools/9");
+    expect(pathForSchool("/org/schools/7", null)).toBe("/org/schools");
+    expect(pathForSchool("/org/fees", 9)).toBe("/org/fees");
+  });
 });

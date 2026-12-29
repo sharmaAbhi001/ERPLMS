@@ -5,6 +5,8 @@ export type SchoolRow = {
   id: number;
   name: string;
   city: string | null;
+  board: string | null;
+  principal: string | null;
   year: { id: number; name: string } | null;
   students: number;
   teachers: number;

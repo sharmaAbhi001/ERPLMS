@@ -35,6 +35,20 @@ function toParams(params: URLSearchParams, { school, year }: ScopeChoice) {
   return params;
 }
 
+const ONE_SCHOOL = /^\/org\/schools\/(\d+)$/;
+
+/** A school's own page is about that school, whatever was chosen before. */
+export function schoolInPath(pathname: string): number | null {
+  const id = pathname.match(ONE_SCHOOL)?.[1];
+  return id ? Number(id) : null;
+}
+
+/** Choosing another school while on a school's page opens that one; "All" opens the list. */
+export function pathForSchool(pathname: string, school: number | null): string {
+  if (!schoolInPath(pathname)) return pathname;
+  return school ? `/org/schools/${school}` : "/org/schools";
+}
+
 export function withScope(path: string, choice: ScopeChoice) {
   const url = new URL(path, "http://portal");
   toParams(url.searchParams, choice);

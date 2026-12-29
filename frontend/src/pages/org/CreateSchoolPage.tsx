@@ -1,181 +1,136 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { apiPost, ApiError } from "@/lib/api";
-import { Button } from "@/components/ui/button";
-import { FieldGrid, FormError, PageStack, SectionCard } from "@/components/data-kit";
-import { Spinner } from "@/components/ui/spinner";
-import { initials } from "@/lib/format";
+import { Link, useNavigate } from "react-router-dom";
+import { ChevronDown } from "lucide-react";
 import { FormField } from "@/components/form-field";
-import { PageHeader } from "@/components/page-header";
-import { MapPin, Palette, Phone, Plus, School, StickyNote } from "lucide-react";
+import { PageTitle, PortalButton } from "@/components/portal/portal-kit";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/components/ui/toast";
+import { YearFields } from "@/components/year-fields";
+import { schoolYearFor, yearRequest } from "@/lib/academic-year";
+import { useOrgScope } from "@/lib/org-scope";
+import { ApiError, apiPost, parseZodFieldErrors } from "@/lib/api";
+
+const EMPTY = {
+  schoolName: "",
+  schoolCity: "",
+  boardType: "",
+  principalName: "",
+  schoolPhoneNumber: "",
+  schoolEmail: "",
+  schoolWebsite: "",
+  schoolAddress: "",
+  schoolState: "",
+  schoolZipCode: "",
+  schoolCountry: "India",
+  schoolCode: "",
+  schoolPrimaryColor: "",
+  schoolDescription: "",
+  notes: "",
+};
+type Field = keyof typeof EMPTY;
+
+const MORE: Array<[Field, string, string?]> = [
+  ["schoolPhoneNumber", "Phone"],
+  ["schoolEmail", "Email", "email"],
+  ["schoolAddress", "Street address"],
+  ["schoolState", "State"],
+  ["schoolZipCode", "PIN code"],
+  ["schoolCountry", "Country"],
+  ["schoolWebsite", "Website"],
+  ["schoolCode", "Short code on receipts"],
+];
 
 export function CreateSchoolPage() {
   const navigate = useNavigate();
+  const { refresh } = useOrgScope();
+  const [form, setForm] = useState(EMPTY);
+  const [year, setYear] = useState(() => schoolYearFor(new Date()));
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState({
-    schoolName: "",
-    schoolCode: "",
-    schoolDescription: "",
-    schoolAddress: "",
-    schoolCity: "",
-    schoolState: "",
-    schoolZipCode: "",
-    schoolCountry: "India",
-    schoolPhoneNumber: "",
-    schoolEmail: "",
-    schoolWebsite: "",
-    principalName: "",
-    boardType: "",
-    schoolPrimaryColor: "#0f4c5c",
-    notes: "",
-  });
+  const [saving, setSaving] = useState(false);
+  const [more, setMore] = useState(false);
+  const set = (key: Field, value: string) => setForm((f) => ({ ...f, [key]: value }));
 
-  function set<K extends keyof typeof form>(key: K, value: string) {
-    setForm((f) => ({ ...f, [key]: value }));
-  }
+  const text = (key: Field, label: string, props: React.ComponentProps<typeof Input> = {}) => (
+    <FormField key={key} label={label} htmlFor={key} error={errors[key]}>
+      <Input id={key} value={form[key]} onChange={(e) => set(key, e.target.value)} {...props} />
+    </FormField>
+  );
 
-  async function onSubmit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    setSubmitting(true);
     setError(null);
+    setErrors({});
+    if (year.endDate <= year.startDate) return setError("The last day of the academic year must be after the first day.");
+    setSaving(true);
+    let id: number;
     try {
-      const school = await apiPost<{ id: number }>("/schools", {
-        ...form,
-        schoolEmail: form.schoolEmail || undefined,
-      });
-      navigate(`/org/schools/${school.id}`);
+      // Empty boxes are left out, so they read as "not added" rather than blank.
+      const filled = Object.fromEntries(Object.entries(form).flatMap(([k, v]) => (v.trim() ? [[k, v.trim()]] : [])));
+      id = (await apiPost<{ id: number }>("/schools", filled)).id;
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to create school");
-    } finally {
-      setSubmitting(false);
+      const fields = err instanceof ApiError ? parseZodFieldErrors(err.details) : {};
+      setErrors(fields);
+      if (MORE.some(([key]) => fields[key])) setMore(true);
+      setError(err instanceof Error ? err.message : "Please try again.");
+      setSaving(false);
+      return;
     }
+    try {
+      await apiPost("/academics/sessions", yearRequest(id, year, "ACTIVE"));
+      toast.add({ title: `${form.schoolName.trim()} added`, description: "Open its workspace to admit students.", type: "success" });
+    } catch {
+      toast.add({ title: "School added, but not its academic year", description: "Add the academic year on this page.", type: "error" });
+    }
+    refresh();
+    navigate(`/org/schools/${id}`);
   }
-
-  const preview = form.schoolName.trim() || "New school";
 
   return (
-    <form onSubmit={onSubmit}>
-      <PageStack>
-        <PageHeader
-          icon={School}
-          title="Add school"
-          description="Create a new campus under your organization. You can change these details later."
-          crumbs={[{ label: "Schools", to: "/org/schools" }, { label: "Add school" }]}
-        />
-
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="flex flex-col gap-6">
-            <SectionCard title="Basic details" description="Name and code appear on receipts and report cards." icon={School}>
-              <FieldGrid>
-                <FormField label="School name">
-                  <Input required placeholder="e.g. Sunrise Public School" value={form.schoolName} onChange={(e) => set("schoolName", e.target.value)} />
-                </FormField>
-                <FormField label="School code">
-                  <Input required placeholder="e.g. SPS01" value={form.schoolCode} onChange={(e) => set("schoolCode", e.target.value)} />
-                </FormField>
-                <FormField label="Principal">
-                  <Input value={form.principalName} onChange={(e) => set("principalName", e.target.value)} />
-                </FormField>
-                <FormField label="Board / type">
-                  <Input placeholder="CBSE, ICSE, State board…" value={form.boardType} onChange={(e) => set("boardType", e.target.value)} />
-                </FormField>
-                <FormField label="Description" className="sm:col-span-2">
-                  <Textarea rows={3} value={form.schoolDescription} onChange={(e) => set("schoolDescription", e.target.value)} />
-                </FormField>
-              </FieldGrid>
-            </SectionCard>
-
-            <SectionCard title="Contact" description="Shown to parents in the portal and on receipts." icon={Phone}>
-              <FieldGrid>
-                <FormField label="Phone">
-                  <Input value={form.schoolPhoneNumber} onChange={(e) => set("schoolPhoneNumber", e.target.value)} />
-                </FormField>
-                <FormField label="Email">
-                  <Input type="email" value={form.schoolEmail} onChange={(e) => set("schoolEmail", e.target.value)} />
-                </FormField>
-                <FormField label="Website" className="sm:col-span-2">
-                  <Input placeholder="https://" value={form.schoolWebsite} onChange={(e) => set("schoolWebsite", e.target.value)} />
-                </FormField>
-              </FieldGrid>
-            </SectionCard>
-
-            <SectionCard title="Address" icon={MapPin}>
-              <FieldGrid>
-                <FormField label="Street address" className="sm:col-span-2">
-                  <Input value={form.schoolAddress} onChange={(e) => set("schoolAddress", e.target.value)} />
-                </FormField>
-                <FormField label="City">
-                  <Input value={form.schoolCity} onChange={(e) => set("schoolCity", e.target.value)} />
-                </FormField>
-                <FormField label="State">
-                  <Input value={form.schoolState} onChange={(e) => set("schoolState", e.target.value)} />
-                </FormField>
-                <FormField label="PIN code">
-                  <Input value={form.schoolZipCode} onChange={(e) => set("schoolZipCode", e.target.value)} />
-                </FormField>
-                <FormField label="Country">
-                  <Input value={form.schoolCountry} onChange={(e) => set("schoolCountry", e.target.value)} />
-                </FormField>
-              </FieldGrid>
-            </SectionCard>
-
-            <SectionCard title="Internal notes" description="Only your organization's admins see these." icon={StickyNote}>
-              <Textarea rows={3} value={form.notes} onChange={(e) => set("notes", e.target.value)} />
-            </SectionCard>
-          </div>
-
-          <aside className="flex flex-col gap-6 lg:sticky lg:top-20 lg:self-start">
-            <SectionCard title="Brand colour" icon={Palette}>
-              <div className="flex items-center gap-3">
-                <input
-                  type="color"
-                  aria-label="Primary colour"
-                  className="size-11 cursor-pointer rounded-lg border border-border bg-transparent p-1"
-                  value={form.schoolPrimaryColor}
-                  onChange={(e) => set("schoolPrimaryColor", e.target.value)}
-                />
-                <Input
-                  className="font-mono uppercase"
-                  value={form.schoolPrimaryColor}
-                  onChange={(e) => set("schoolPrimaryColor", e.target.value)}
-                />
-              </div>
-              <div className="mt-4 overflow-hidden rounded-xl border border-border">
-                <div className="h-14" style={{ background: form.schoolPrimaryColor }} />
-                <div className="flex items-center gap-3 p-3">
-                  <span
-                    className="-mt-8 flex size-11 items-center justify-center rounded-lg border-2 border-card text-sm font-semibold text-white"
-                    style={{ background: form.schoolPrimaryColor }}
-                  >
-                    {initials(preview)}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{preview}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {[form.schoolCity, form.boardType].filter(Boolean).join(" · ") || "Preview"}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </SectionCard>
-
-            <div className="space-y-3 rounded-xl border border-border bg-card p-5">
-              <FormError error={error} />
-              <Button type="submit" className="w-full" disabled={submitting}>
-                {submitting ? <Spinner data-icon="inline-start" /> : <Plus data-icon="inline-start" />}
-                {submitting ? "Creating…" : "Create school"}
-              </Button>
-              <Button type="button" variant="ghost" className="w-full" onClick={() => navigate("/org/schools")}>
-                Cancel
-              </Button>
-              <p className="text-center text-xs text-muted-foreground">Next you'll set up its first academic year.</p>
-            </div>
-          </aside>
+    <form onSubmit={submit} className="grid max-w-3xl gap-5">
+      <PageTitle title="Add school" summary="You can change these details later." />
+      <div className="grid gap-6 rounded-[12px] border bg-card p-5 sm:p-6 [&_[data-slot=button][aria-haspopup]]:h-11 [&_[data-slot=button][aria-haspopup]]:bg-control [&_[data-slot=input]]:h-11 [&_[data-slot=input]]:bg-control">
+        <div className="grid gap-5 sm:grid-cols-2">
+          {text("schoolName", "School name", { required: true, placeholder: "Sunrise Public School" })}
+          {text("schoolCity", "City", { required: true })}
+          {text("boardType", "Board", { list: "boards", placeholder: "Choose or type a board" })}
+          <datalist id="boards">
+            {["CBSE", "ICSE", "State board", "IB", "Cambridge (IGCSE)", "NIOS"].map((b) => <option key={b} value={b} />)}
+          </datalist>
+          {text("principalName", "Principal")}
         </div>
-      </PageStack>
+        <fieldset className="grid gap-5 border-t pt-6 sm:grid-cols-2">
+          <legend className="sr-only">First academic year</legend>
+          <YearFields value={year} onChange={setYear} />
+        </fieldset>
+        <Collapsible open={more} onOpenChange={setMore} className="border-t pt-5">
+          <CollapsibleTrigger className="group flex items-center gap-2 rounded-sm text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <ChevronDown className="size-4 transition-transform group-data-[panel-open]:rotate-180" />
+            More details (optional)
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="grid gap-5 pt-5 sm:grid-cols-2">
+              {MORE.map(([key, label, type]) => text(key, label, { type, ...(key === "schoolCode" ? { placeholder: "Made for you if left empty" } : {}) }))}
+              <FormField label="School colour" htmlFor="schoolPrimaryColor">
+                <input id="schoolPrimaryColor" type="color" className="h-11 w-20 cursor-pointer rounded-lg border border-input bg-control p-1" value={form.schoolPrimaryColor || "#1a1a1a"} onChange={(e) => set("schoolPrimaryColor", e.target.value)} />
+              </FormField>
+              <FormField label="About the school" htmlFor="schoolDescription" className="sm:col-span-2">
+                <Textarea id="schoolDescription" rows={2} className="bg-control" value={form.schoolDescription} onChange={(e) => set("schoolDescription", e.target.value)} />
+              </FormField>
+              <FormField label="Private notes for your team" htmlFor="notes" className="sm:col-span-2">
+                <Textarea id="notes" rows={2} className="bg-control" value={form.notes} onChange={(e) => set("notes", e.target.value)} />
+              </FormField>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+        {error ? <p role="alert" className="text-sm font-medium text-destructive">{error}</p> : null}
+        <div className="flex flex-wrap gap-3 border-t pt-5">
+          <PortalButton main type="submit" disabled={saving}>{saving ? "Adding school…" : "Add school"}</PortalButton>
+          <PortalButton nativeButton={false} render={<Link to="/org/schools" />}>Cancel</PortalButton>
+        </div>
+      </div>
     </form>
   );
 }
