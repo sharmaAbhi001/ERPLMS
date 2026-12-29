@@ -48,6 +48,7 @@ import {
 } from "@/components/ui/chart";
 import { toast } from "@/components/ui/toast";
 import { useFeeReportsStore, type FeeReportsTab } from "@/stores/fee-reports-store";
+import { OverdueFees } from "./OverdueFees";
 import { printFeeReceiptFromApi } from "./feeReceiptPrint";
 import type { SessionCtx } from "./session-ctx";
 import { formatDate, formatINR } from "@/lib/format";
@@ -293,12 +294,13 @@ export function FeeReportsPage() {
       <Tabs
         value={tab}
         onValueChange={(value) => {
-          if (value === "overview" || value === "payments") setTab(value as FeeReportsTab);
+          setTab(value as FeeReportsTab);
         }}
         className="gap-5"
       >
         <TabsList>
           <TabsTrigger value="overview">{t("reports.overview")}</TabsTrigger>
+          <TabsTrigger value="overdue">Overdue</TabsTrigger>
           <TabsTrigger value="payments">{t("reports.payments")}</TabsTrigger>
         </TabsList>
 
@@ -431,6 +433,10 @@ export function FeeReportsPage() {
               </Table>
             )}
           </TableCard>
+        </TabsContent>
+
+        <TabsContent value="overdue">
+          <OverdueFees schoolId={schoolId} academicYearId={academicYearId} />
         </TabsContent>
 
         <TabsContent value="payments">

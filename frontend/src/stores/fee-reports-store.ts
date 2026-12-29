@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type FeeReportsTab = "overview" | "payments";
+export type FeeReportsTab = "overview" | "overdue" | "payments";
 
 type FeeReportsState = {
   tab: FeeReportsTab;

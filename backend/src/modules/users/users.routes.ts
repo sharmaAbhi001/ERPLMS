@@ -6,6 +6,7 @@ import {
   requireSuperAdmin,
   sendSuccess,
 } from "../../common";
+import { activityQuerySchema, listActivity } from "../../common/activity";
 import { prisma } from "../../infrastructure/prisma/prisma.client";
 
 class UsersController {
@@ -42,14 +43,7 @@ router.get(
   "/audit",
   authenticate,
   requireSuperAdmin,
-  asyncHandler(async (_req, res) => {
-    const data = await prisma.auditLog.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 100,
-      include: { user: { select: { emailId: true } } },
-    });
-    return sendSuccess(res, data, "Audit log");
-  }),
+  asyncHandler(async (req, res) => sendSuccess(res, await listActivity(activityQuerySchema.parse(req.query)), "Audit log")),
 );
 
 export const usersRoutes = router;

@@ -12,7 +12,7 @@ export function SuperLayout() {
     { to: "/super/plans", label: "Plans" },
     { to: "/super/billing", label: "Billing" },
     { to: "/super/users", label: "Users" },
-    { to: "/super/audit", label: "Audit" },
+    { to: "/super/audit", label: "Activity record" },
   ].map((item) => ({ ...item, icon: iconForHref(item.to) }));
 
   return (

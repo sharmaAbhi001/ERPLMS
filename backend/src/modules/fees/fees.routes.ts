@@ -54,6 +54,20 @@ router.get(
   requireModule("FEES"),
   asyncHandler(feesController.reportAging),
 );
+router.get(
+  "/reports/overdue",
+  ...staff,
+  requireAnyPermission("school.fees.read", "school.fees.read.assigned"),
+  requireModule("FEES"),
+  asyncHandler(feesController.reportOverdue),
+);
+router.post(
+  "/reminders",
+  ...staff,
+  requirePermission("school.fees.manage"),
+  requireModule("FEES"),
+  asyncHandler(feesController.sendReminders),
+);
 
 // ── Class fee structures (session-scoped plans) ──────────────────────
 router.get(

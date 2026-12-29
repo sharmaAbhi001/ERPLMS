@@ -1,6 +1,7 @@
 ﻿import type { Request, Response } from "express";
 import { z } from "zod";
 import { sendSuccess } from "../../common";
+import { overdueFamilies, sendFeeReminders } from "./fee-reminders";
 import { feesService } from "./fees.service";
 
 /**
@@ -223,6 +224,17 @@ export class FeesController {
       pageSize,
     });
     return sendSuccess(res, data, "Fee payment history");
+  };
+
+  reportOverdue = async (req: Request, res: Response) => {
+    const query = z
+      .object({ schoolId: z.coerce.number().int().positive(), academicYearId: z.coerce.number().int().positive() })
+      .parse(req.query);
+    return sendSuccess(res, await overdueFamilies(req.user!, query.schoolId, query.academicYearId), "Overdue fees");
+  };
+
+  sendReminders = async (req: Request, res: Response) => {
+    return sendSuccess(res, await sendFeeReminders(req.user!, req.body), "Reminders sent", 201);
   };
 
   reportAging = async (req: Request, res: Response) => {

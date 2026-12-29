@@ -95,7 +95,7 @@ describe.skipIf(!local)("messages to families and staff", () => {
   const call = async (who: keyof typeof user, method: string, path: string, body?: unknown, cookie?: string) => {
     const token = jwt.signAccessToken({
       sub: user[who], emailId: "t@t.test", accessLevel: "SCHOOL", organizationId: ids.org, schoolId: ids.school, academicYearId: ids.year, roleCodes: ["SCHOOL_ADMIN"],
-      permissions: who === "admin" || who === "hr" ? ["school.attendance.manage", "school.exams.manage", "school.fees.manage", "school.hr.manage"] : [],
+      permissions: who === "admin" || who === "hr" ? ["school.attendance.manage", "school.exams.manage", "school.fees.read", "school.fees.manage", "school.hr.manage"] : [],
     });
     const res = await fetch(`${base}${path}`, {
       method,
@@ -144,6 +144,43 @@ describe.skipIf(!local)("messages to families and staff", () => {
       ["FEE_REFUND_RECORDED", 100, ids.org],
       ["FEE_CONCESSION_GIVEN", 50, ids.org],
     ]);
+  });
+
+  it("reminds a late family once a week, and never one that owes nothing", async () => {
+    const mine = async () => ((await call("admin", "GET", `/fees/reports/overdue?schoolId=${ids.school}&academicYearId=${ids.year}`)).data as any[]).find((f) => f.enrollmentId === ids.enrollment);
+    const remind = () => call("admin", "POST", "/fees/reminders", { schoolId: ids.school, academicYearId: ids.year, enrollmentIds: [ids.enrollment] });
+    const dues = { studentEnrollmentId: ids.enrollment };
+    await prisma.feeDue.updateMany({ where: dues, data: { dueDate: new Date(Date.now() + 86_400_000) } });
+    expect(await mine()).toBeUndefined(); // owed, but not late yet
+    expect((await remind()).status).toBe(409);
+
+    const due = await prisma.feeDue.findFirstOrThrow({ where: { ...dues, status: { in: ["PENDING", "PARTIALLY_PAID"] } } });
+    await prisma.feeDue.update({ where: { id: due.id }, data: { dueDate: new Date("2026-06-10") } });
+    const owed = Number(due.amountDue) - Number(due.amountPaid) - Number(due.concessionAmount);
+    expect(await mine()).toMatchObject({ amount: owed, canRemind: true, remindedAt: null });
+    expect((await call("worker", "POST", "/fees/reminders", { schoolId: ids.school, academicYearId: ids.year })).status).toBe(403);
+    expect((await remind()).data).toEqual({ reminded: 1 });
+    expect((await remind()).status).toBe(409);
+    const notes = await inbox("mother", "FEE_REMINDER");
+    expect(notes.map((x) => x.title)).toEqual([`₹${owed.toLocaleString("en-IN")} of Asha's fees is overdue`]);
+    expect((await mine()).canRemind).toBe(false);
+  });
+
+  it("shows an owner the activity of their own organization only", async () => {
+    const other = await prisma.organization.findFirstOrThrow({ where: { id: { not: ids.org } } });
+    const as = (organizationId: number, permissions: string[]) =>
+      jwt.signAccessToken({ sub: user.admin, emailId: "t@t.test", accessLevel: "ORGANIZATION", organizationId, schoolId: null, academicYearId: null, roleCodes: ["ORG_OWNER"], permissions });
+    const read = async (token: string, query = "") => {
+      const res = await fetch(`${base}/org-reports/activity?topic=money${query}`, { headers: { authorization: `Bearer ${token}` } });
+      return { status: res.status, data: ((await res.json()) as { data: any }).data };
+    };
+    const both = ["org.schools.read", "org.staff.read"];
+    const seen = await read(as(ids.org, both), `&schoolId=${ids.school}`);
+    expect(seen.data.items.find((r: any) => r.action === "FEE_REFUND_RECORDED")).toMatchObject({ amount: 100, reason: "Paid twice", student: "Asha Test" });
+    expect(seen.data.items.every((r: any) => /^(FEE|BILLING)_/.test(r.action))).toBe(true);
+    const foreign = await read(as(other.id, both));
+    expect(foreign.data.items.some((r: any) => r.student === "Asha Test")).toBe(false);
+    expect((await read(as(ids.org, ["org.schools.read"]))).status).toBe(403);
   });
 
   it("announces results once, even if they are published again", async () => {

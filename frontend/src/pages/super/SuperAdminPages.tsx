@@ -85,26 +85,6 @@ export function SuperPlansPage() {
   );
 }
 
-export function SuperAuditPage() {
-  const [rows, setRows] = useState<Array<{ id: number; action: string; entityType: string; createdAt: string; user?: { emailId: string } }>>([]);
-  useEffect(() => {
-    apiGet<typeof rows>("/users/audit").then(setRows).catch(() => setRows([]));
-  }, []);
-  return (
-    <div>
-      <PageHeader icon={PAGE_ICONS.shield} title="Audit log" />
-      <div className="rounded-xl border bg-card text-sm">
-        {rows.map((r) => (
-          <div key={r.id} className="flex justify-between border-b px-4 py-2">
-            <span>{r.action} · {r.entityType}</span>
-            <span className="text-muted-foreground">{r.user?.emailId} · {new Date(r.createdAt).toLocaleString()}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export function SuperUsersPage() {
   const [rows, setRows] = useState<Array<{ id: number; emailId: string; isActive: boolean }>>([]);
   useEffect(() => {

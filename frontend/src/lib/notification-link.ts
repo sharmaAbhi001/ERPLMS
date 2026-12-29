@@ -2,8 +2,8 @@ import type { Portal } from "@/lib/access";
 
 /** Page to open for each kind of message, per portal. Missing = the message says it all. */
 const PORTAL_PAGE: Record<Portal, Record<string, string>> = {
-  student: { ABSENT: "home", ATTENDANCE_CORRECTED: "home", PAYMENT_RECEIVED: "my-fees", RESULTS_PUBLISHED: "my-results", NOTICE: "notices" },
-  parent: { ABSENT: "home", ATTENDANCE_CORRECTED: "home", PAYMENT_RECEIVED: "my-fees", RESULTS_PUBLISHED: "my-results", NOTICE: "notices" },
+  student: { ABSENT: "home", ATTENDANCE_CORRECTED: "home", PAYMENT_RECEIVED: "my-fees", FEE_REMINDER: "my-fees", RESULTS_PUBLISHED: "my-results", NOTICE: "notices" },
+  parent: { ABSENT: "home", ATTENDANCE_CORRECTED: "home", PAYMENT_RECEIVED: "my-fees", FEE_REMINDER: "my-fees", RESULTS_PUBLISHED: "my-results", NOTICE: "notices" },
   staff: { LEAVE_DECIDED: "leave", NOTICE: "notices" },
 };
 const WORKSPACE_PAGE: Record<string, string> = { LEAVE_REQUESTED: "ops/hr?tab=leave", LEAVE_DECIDED: "me/leave", NOTICE: "notices" };

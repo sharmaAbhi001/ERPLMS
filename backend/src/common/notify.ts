@@ -5,6 +5,7 @@ export type NotificationType =
   | "ABSENT"
   | "ATTENDANCE_CORRECTED"
   | "PAYMENT_RECEIVED"
+  | "FEE_REMINDER"
   | "RESULTS_PUBLISHED"
   | "LEAVE_REQUESTED"
   | "LEAVE_DECIDED";
@@ -15,8 +16,10 @@ type Message = { title: string; body: string };
 async function quietly(work: () => Promise<unknown>) {
   try {
     await work();
+    return true;
   } catch (error) {
     console.warn("Notification write failed", error);
+    return false;
   }
 }
 
@@ -38,13 +41,14 @@ export async function notifyUsers(userIds: number[], schoolId: number, type: Not
   );
 }
 
-/** Tells each student and their linked parents. `message` gets the student's first name. */
-export async function notifyFamilies(studentIds: number[], schoolId: number, type: NotificationType, message: (firstName: string) => Message) {
-  if (!studentIds.length) return;
-  await quietly(async () => {
+/** Tells each student and their linked parents; false when it could not be saved. `message` gets the student's first name. */
+export async function notifyFamilies(studentIds: number[], schoolId: number, type: NotificationType, message: (firstName: string, studentId: number) => Message) {
+  if (!studentIds.length) return true;
+  return quietly(async () => {
     const students = await prisma.student.findMany({
       where: { id: { in: studentIds }, schoolId },
       select: {
+        id: true,
         firstName: true,
         user: { select: { id: true, isActive: true } },
         parentStudents: { select: { parent: { select: { user: { select: { id: true, isActive: true } } } } } },
@@ -52,7 +56,7 @@ export async function notifyFamilies(studentIds: number[], schoolId: number, typ
     });
     const data = students.flatMap((s) => {
       const accounts = [s.user, ...s.parentStudents.map((p) => p.parent.user)].filter((u) => u?.isActive);
-      return [...new Set(accounts.map((u) => u!.id))].map((userId) => ({ userId, schoolId, type, ...message(s.firstName) }));
+      return [...new Set(accounts.map((u) => u!.id))].map((userId) => ({ userId, schoolId, type, ...message(s.firstName, s.id) }));
     });
     if (data.length) await prisma.appNotification.createMany({ data });
   });

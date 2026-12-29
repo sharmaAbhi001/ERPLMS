@@ -12,7 +12,6 @@ import { CreateOwnerPage } from "@/pages/super/CreateOwnerPage";
 import {
   SuperDashboardPage,
   SuperPlansPage,
-  SuperAuditPage,
   SuperUsersPage,
 } from "@/pages/super/SuperAdminPages";
 import { OrgAddSchoolRoute, OrgHomePage, OrgSchoolRoute, OrgSchoolsRoute, OrgUsersRoute } from "@/pages/org/OrgHomePage";
@@ -21,6 +20,7 @@ import { OrgExamsPage } from "@/pages/org/OrgExamsPage";
 import { OrgFeesPage } from "@/pages/org/OrgFeesPage";
 import { OrgStaffPage } from "@/pages/org/OrgStaffPage";
 import { OrgRbacPage } from "@/pages/org/OrgRbacPage";
+import { OrgActivityPage, SuperActivityPage } from "@/pages/ActivityPage";
 import { OrgPlanPage } from "@/pages/org/OrgPlanPage";
 import { SuperBillingPage } from "@/pages/super/SuperBillingPage";
 import { MockPayPage } from "@/pages/MockPayPage";
@@ -120,7 +120,7 @@ export default function App() {
               <Route path="plans" element={<SuperPlansPage />} />
               <Route path="billing" element={<SuperBillingPage />} />
               <Route path="users" element={<SuperUsersPage />} />
-              <Route path="audit" element={<SuperAuditPage />} />
+              <Route path="audit" element={<SuperActivityPage />} />
             </Route>
           </Route>
 
@@ -152,6 +152,7 @@ export default function App() {
               </Route>
               <Route element={<RequireAuth permission="org.staff.read" />}>
                 <Route path="staff" element={<OrgStaffPage />} />
+                <Route path="activity" element={<OrgActivityPage />} />
               </Route>
               <Route element={<RequireAuth permission="org.schools.read" />}>
                 <Route path="plan" element={<OrgPlanPage />} />

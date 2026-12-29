@@ -2,6 +2,8 @@ import type { Request, Response } from "express";
 import { Router } from "express";
 import { z } from "zod";
 import { asyncHandler, authenticate, requirePermission, sendSuccess } from "../../common";
+import { activityQuerySchema, listActivity } from "../../common/activity";
+import { getUserOrgId } from "../../common/tenant";
 import { orgReportsService } from "./org-reports.service";
 
 const querySchema = z.object({
@@ -33,6 +35,16 @@ for (const report of ["fees", "attendance", "exams", "staff", "plan"] as const) 
     ),
   );
 }
+
+router.get(
+  "/activity",
+  requirePermission("org.staff.read"),
+  asyncHandler(async (req: Request, res: Response) => {
+    // Throws when there is no organization, so nobody but the Super Admin reads every record.
+    const organizationId = getUserOrgId(req.user!);
+    return sendSuccess(res, await listActivity(activityQuerySchema.parse(req.query), organizationId), "Organization activity");
+  }),
+);
 
 router.get(
   "/schools/:schoolId",

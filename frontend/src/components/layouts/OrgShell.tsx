@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CalendarCheck, CreditCard, FileBadge, IndianRupee, LayoutDashboard, School, Shield, Users } from "lucide-react";
+import { CalendarCheck, CreditCard, FileBadge, IndianRupee, LayoutDashboard, School, ScrollText, Shield, Users } from "lucide-react";
 import { HeaderSelect, PortalShell, type PortalMenuGroup } from "@/components/portal/portal-shell";
 import { useAuth } from "@/lib/auth";
 import { OrgScopeProvider, useOrgScope } from "@/lib/org-scope";
@@ -42,6 +42,7 @@ function Frame({ children }: { children: ReactNode }) {
           ? [{ to: "/org/rbac", label: "Roles and permissions", icon: Shield }]
           : []),
         { to: "/org/plan", label: "Plan and billing", icon: CreditCard },
+        ...(any("org.staff.read") ? [{ to: "/org/activity", label: "Activity record", icon: ScrollText }] : []),
       ],
     },
   ];
