@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Award,
-  CalendarCheck,
   GraduationCap,
   Landmark,
   Printer,
-  Sparkles,
-  TrendingUp,
-} from "lucide-react";
+  } from "lucide-react";
 import { apiGet } from "@/lib/api";
 import { PageHeader } from "@/components/page-header";
 import { PageEmpty } from "@/components/page-empty";
@@ -225,7 +222,7 @@ export function MyResultsPage() {
         </div>
       ) : null}
 
-      <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+      <section className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex flex-wrap items-center gap-4 bg-gradient-to-br from-primary/8 to-transparent p-5 sm:gap-6">
           <ScoreRing
             percentage={overall.percentage}
@@ -250,29 +247,21 @@ export function MyResultsPage() {
         </div>
         <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-4">
           <StatCard
-            icon={TrendingUp}
-            tone="primary"
             label="Terms published"
             value={terms.length}
             className="rounded-none border-0 bg-card"
           />
           <StatCard
-            icon={Sparkles}
-            tone="info"
             label="CGPA"
             value={cgpa == null ? "—" : cgpa.toFixed(2)}
             className="rounded-none border-0 bg-card"
           />
           <StatCard
-            icon={CalendarCheck}
-            tone="success"
             label="Best term"
             value={bestTerm ? `${Math.round(bestTerm.percentage)}%` : "—"}
             className="rounded-none border-0 bg-card"
           />
           <StatCard
-            icon={Landmark}
-            tone="warning"
             label="Board results"
             value={boardResults.length}
             className="rounded-none border-0 bg-card"

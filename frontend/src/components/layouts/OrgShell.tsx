@@ -48,7 +48,6 @@ function Frame({ children }: { children: ReactNode }) {
 
   return (
     <PortalShell
-      theme="org"
       brand={user?.organization?.name ?? "Your organization"}
       subtitle="All schools"
       menu={menu}

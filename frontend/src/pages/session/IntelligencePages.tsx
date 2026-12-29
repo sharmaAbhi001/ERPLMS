@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis } from "recharts";
-import { ChartBar, Clock, IndianRupee, Send, Sparkles, TrendingUp, Users } from "lucide-react";
+import { ChartBar, IndianRupee, Send, Sparkles, TrendingUp, } from "lucide-react";
 import { PageStack, SectionCard } from "@/components/data-kit";
 import { Spinner } from "@/components/ui/spinner";
 import { formatINR } from "@/lib/format";
@@ -133,27 +133,21 @@ export function AnalyticsPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={Users} label={t("analytics.students")} value={kpis.students.toLocaleString("en-IN")} tone="primary" loading={loading} />
+        <StatCard label={t("analytics.students")} value={kpis.students.toLocaleString("en-IN")} loading={loading} />
         <StatCard
-          icon={ChartBar}
           label={t("analytics.attendance")}
           value={kpis.attendancePct == null ? "—" : `${kpis.attendancePct}%`}
           hint="Average across classes"
-          tone="info"
           loading={loading}
         />
         <StatCard
-          icon={IndianRupee}
           label={t("analytics.collected")}
           value={formatINR(kpis.collected, true)}
-          tone="success"
           loading={loading}
         />
         <StatCard
-          icon={Clock}
           label={t("analytics.outstanding")}
           value={formatINR(kpis.outstanding, true)}
-          tone="warning"
           loading={loading}
         />
       </div>

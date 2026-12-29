@@ -129,21 +129,18 @@ function PortalTile({
 }) {
   const body = (
     <>
-      <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-lg", TILE_TONE[tone])}>
-        <Icon className="size-5" strokeWidth={1.75} />
-      </span>
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium text-muted-foreground">{label}</p>
-        <p className="truncate text-xl font-semibold tabular-nums tracking-tight">{value}</p>
-        {hint ? <p className="truncate text-xs text-muted-foreground">{hint}</p> : null}
+        <p className="text-sm font-medium text-muted-foreground group-first/tile:text-lead-text">{label}</p>
+        <p className="mt-2 truncate text-[28px] leading-9 font-bold tracking-tight tabular-nums group-first/tile:text-lead-number">{value}</p>
+        {hint ? <p className="mt-1 text-[13px] leading-5 text-muted-foreground group-first/tile:text-lead-text">{hint}</p> : null}
       </div>
-      {to ? <ChevronRight className="size-4 shrink-0 self-center text-muted-foreground" strokeWidth={1.75} /> : null}
+      {to ? <ChevronRight className="size-4 shrink-0 self-center text-muted-foreground group-first/tile:text-lead-text" strokeWidth={1.75} /> : null}
     </>
   );
 
   const className = cn(
-    "flex items-start gap-3 rounded-xl border border-border bg-card p-4 text-left shadow-xs transition-colors",
-    to && "hover:border-primary/30 hover:bg-muted/30 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+    "group/tile flex items-start gap-3 rounded-[12px] border bg-card p-5 text-left transition-colors first:border-lead first:bg-lead",
+    to && "hover:border-foreground/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
   );
 
   if (to) {
@@ -168,7 +165,7 @@ function QuickAction({
   return (
     <Link
       to={to}
-      className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3.5 shadow-xs transition-colors hover:border-primary/30 hover:bg-muted/30 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3.5 transition-colors hover:border-primary/30 hover:bg-muted/30 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
         <Icon className="size-4.5" strokeWidth={1.75} />
@@ -337,7 +334,7 @@ export function ParentPortalPage() {
                 <Link
                   key={child.student.id}
                   to="../my-results"
-                  className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-xs transition-colors hover:border-primary/30 hover:bg-muted/30 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                  className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/30 hover:bg-muted/30 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                 >
                   <Avatar>
                     <AvatarFallback>

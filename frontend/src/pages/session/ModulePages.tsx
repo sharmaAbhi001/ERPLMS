@@ -138,16 +138,14 @@ export function AcademicsOverviewPage() {
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard icon={CalendarDays} label="Academic year" value={session.academicYear} hint={session.academicYearCode} />
+            <StatCard label="Academic year" value={session.academicYear} hint={session.academicYearCode} />
             <StatCard
-              icon={GraduationCap}
-              tone={session.status === "ACTIVE" ? "success" : "warning"}
               label="Status"
               value={titleCase(session.status)}
               hint={session.status === "ACTIVE" ? "Open for daily work" : "Not active yet"}
             />
-            <StatCard icon={CalendarRange} tone="info" label="Duration" value={`${formatDate(session.startDate)}`} hint={`to ${formatDate(session.endDate)}`} />
-            <StatCard icon={Layers} tone="neutral" label="Terms" value={session.terms?.length ?? 0} hint="Inside this year" />
+            <StatCard label="Duration" value={`${formatDate(session.startDate)}`} hint={`to ${formatDate(session.endDate)}`} />
+            <StatCard label="Terms" value={session.terms?.length ?? 0} hint="Inside this year" />
           </div>
 
           <div className="grid gap-6 xl:grid-cols-3">
@@ -205,7 +203,7 @@ export function AcademicsOverviewPage() {
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {links.map(({ to, icon: Icon, title, text }) => (
                 <Link key={to} to={to} className="group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <Card className="h-full transition-shadow group-hover:shadow-md">
+                  <Card className="h-full transition-colors">
                     <CardContent className="flex items-center gap-3">
                       <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                         <Icon className="size-5" strokeWidth={1.75} />

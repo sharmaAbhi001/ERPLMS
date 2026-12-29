@@ -1,67 +1,38 @@
-import type { LucideIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-export type StatTone = "primary" | "success" | "warning" | "info" | "danger" | "neutral";
-
-const TONE: Record<StatTone, string> = {
-  primary: "bg-primary/10 text-primary",
-  success: "bg-success-soft text-success-foreground",
-  warning: "bg-warning-soft text-warning-foreground",
-  info: "bg-info-soft text-info-foreground",
-  danger: "bg-destructive-soft text-destructive",
-  neutral: "bg-muted text-muted-foreground",
-};
-
+/**
+ * One key number: label, number and a line that explains it. The first card in a row is
+ * the page's most important number and stands out in black (yellow in dark mode).
+ */
 export function StatCard({
-  icon: Icon,
   label,
   value,
   hint,
-  tone = "primary",
   loading,
   className,
 }: {
-  icon: LucideIcon;
   label: string;
   value: string | number;
   /** Small line under the value, e.g. "across 4 schools". */
   hint?: string;
-  tone?: StatTone;
   loading?: boolean;
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "flex items-start gap-4 rounded-xl border border-border bg-card p-4 shadow-xs",
-        className,
+    <div className={cn("group/stat flex min-w-0 flex-col rounded-[12px] border bg-card p-5 first:border-lead first:bg-lead", className)}>
+      <p className="text-sm font-medium text-muted-foreground group-first/stat:text-lead-text">{label}</p>
+      {loading ? (
+        <>
+          <Skeleton className="mt-3 h-7 w-24" />
+          {hint !== undefined ? <Skeleton className="mt-2.5 h-3 w-28" /> : null}
+        </>
+      ) : (
+        <>
+          <p className="mt-2 text-[28px] leading-9 font-bold tracking-tight break-words tabular-nums group-first/stat:text-lead-number">{value}</p>
+          {hint ? <p className="mt-1 text-[13px] leading-5 text-muted-foreground group-first/stat:text-lead-text">{hint}</p> : null}
+        </>
       )}
-    >
-      <span
-        className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-lg",
-          TONE[tone],
-        )}
-      >
-        <Icon className="size-5" strokeWidth={1.75} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-xs font-medium text-muted-foreground">{label}</p>
-        {loading ? (
-          <>
-            <Skeleton className="mt-1.5 h-7 w-24" />
-            {hint !== undefined ? <Skeleton className="mt-1.5 h-3 w-20" /> : null}
-          </>
-        ) : (
-          <>
-            <p className="mt-0.5 truncate text-2xl font-semibold tabular-nums tracking-tight">
-              {value}
-            </p>
-            {hint ? <p className="truncate text-xs text-muted-foreground">{hint}</p> : null}
-          </>
-        )}
-      </div>
     </div>
   );
 }

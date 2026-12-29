@@ -2,9 +2,6 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { useOutletContext } from "react-router-dom";
 import {
   ArrowLeft,
-  BadgeIndianRupee,
-  Banknote,
-  CalendarClock,
   CheckCircle2,
   Download,
   FileText,
@@ -589,26 +586,21 @@ export function HrPage() {
       ) : (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatCard
-            icon={Users}
             label="Active employees"
             value={active.length}
             hint={`${active.filter((e) => e.employeeType === "TEACHING").length} teaching · ${active.filter((e) => e.employeeType !== "TEACHING").length} non-teaching`}
           />
           <StatCard
-            icon={BadgeIndianRupee}
             label="Monthly salary bill"
             value={formatINR(active.reduce((a, e) => a + e.monthlyGross, 0), true)}
             hint="Gross, before PF"
-            tone="success"
           />
           <StatCard
-            icon={Wallet}
             label="Missing salary"
             value={noSalary}
             hint="Active, with no structure"
-            tone={noSalary ? "warning" : "neutral"}
           />
-          <StatCard icon={Plane} label="Leave to approve" value={pending} tone={pending ? "info" : "neutral"} />
+          <StatCard label="Leave to approve" value={pending} />
         </div>
       )}
 
@@ -1159,21 +1151,17 @@ function RunDetailView({
       />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard icon={Users} label="Employees" value={run.totals.employees} />
-        <StatCard icon={BadgeIndianRupee} label="Gross" value={formatINR(run.totals.gross)} tone="info" />
+        <StatCard label="Employees" value={run.totals.employees} />
+        <StatCard label="Gross" value={formatINR(run.totals.gross)} />
         <StatCard
-          icon={Banknote}
           label="Net to pay"
           value={formatINR(run.totals.net)}
-          tone="success"
           hint={`Deductions ${formatINR(run.totals.deductions)}`}
         />
         <StatCard
-          icon={Wallet}
           label="PF to deposit"
           value={formatINR(run.totals.pfEmployee + run.totals.pfEmployer)}
           hint={`Employee ${formatINR(run.totals.pfEmployee)} + school ${formatINR(run.totals.pfEmployer)}`}
-          tone="primary"
         />
       </div>
 
@@ -1347,19 +1335,16 @@ export function PayrollPage() {
       ) : (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatCard
-            icon={CalendarClock}
             label="Latest run"
             value={latest ? monthLabel(latest.periodKey) : "—"}
             hint={latest ? runLabel(latest.status) : "Generate your first payroll"}
           />
-          <StatCard icon={Banknote} label="Latest net pay" value={formatINR(latest?.totals.net ?? 0)} tone="success" />
+          <StatCard label="Latest net pay" value={formatINR(latest?.totals.net ?? 0)} />
           <StatCard
-            icon={Wallet}
             label="Latest PF to deposit"
             value={formatINR((latest?.totals.pfEmployee ?? 0) + (latest?.totals.pfEmployer ?? 0))}
-            tone="info"
           />
-          <StatCard icon={BadgeIndianRupee} label={`Paid in ${new Date().getFullYear()}`} value={formatINR(paidThisYear, true)} tone="primary" />
+          <StatCard label={`Paid in ${new Date().getFullYear()}`} value={formatINR(paidThisYear, true)} />
         </div>
       )}
 

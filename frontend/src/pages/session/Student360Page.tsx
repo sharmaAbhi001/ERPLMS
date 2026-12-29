@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import {
   Award,
   Banknote,
-  ClipboardCheck,
   History,
   IndianRupee,
   Landmark,
@@ -197,18 +196,14 @@ export function Student360Page() {
       ) : (
         <div className={cn("grid gap-4 sm:grid-cols-2", feesHidden ? "xl:grid-cols-2" : "xl:grid-cols-4")}>
           <StatCard
-            icon={ClipboardCheck}
-            tone={attendancePct != null && attendancePct < 75 ? "danger" : "success"}
             label="Attendance"
             value={attendancePct != null ? `${attendancePct}%` : "—"}
             hint={attendancePct != null && attendancePct < 75 ? "Below 75%" : "This academic year"}
           />
           {feesHidden ? null : (
             <>
-              <StatCard icon={IndianRupee} tone="info" label="Fees paid" value={formatINR(totalPaid)} hint={`of ${formatINR(totalDue)} due`} />
+              <StatCard label="Fees paid" value={formatINR(totalPaid)} hint={`of ${formatINR(totalDue)} due`} />
               <StatCard
-                icon={Receipt}
-                tone={outstanding > 0 ? "warning" : "success"}
                 label="Outstanding"
                 value={formatINR(outstanding)}
                 hint={outstanding > 0 ? "Pending fees" : "All clear"}
@@ -216,8 +211,6 @@ export function Student360Page() {
             </>
           )}
           <StatCard
-            icon={Award}
-            tone="primary"
             label="Overall result"
             value={terms.length ? `${Math.round(overall.percentage)}%` : "—"}
             hint={terms.length ? `${terms.length} ${terms.length === 1 ? "term" : "terms"}${cgpa != null ? ` · CGPA ${cgpa.toFixed(2)}` : ""}` : "No marks yet"}

@@ -119,7 +119,6 @@ export function SessionDashboardPage() {
 
       <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          icon={Users}
           label={t("dash.students")}
           value={data ? data.studentCount.toLocaleString("en-IN") : "—"}
           hint={mine ? "In your classes" : "Active this year"}
@@ -127,8 +126,6 @@ export function SessionDashboardPage() {
         />
         {mine ? (
           <StatCard
-            icon={Layers}
-            tone="info"
             label="My classes"
             value={data?.myClasses?.length ?? 0}
             hint={`${data?.myClasses?.filter((c) => c.isClassTeacher).length ?? 0} as class teacher`}
@@ -136,8 +133,6 @@ export function SessionDashboardPage() {
           />
         ) : (
           <StatCard
-            icon={Presentation}
-            tone="info"
             label={t("dash.teachers")}
             value={data?.teacherCount != null ? data.teacherCount.toLocaleString("en-IN") : "—"}
             hint={perTeacher ? `${perTeacher} students per teacher` : "No teachers yet"}
@@ -146,8 +141,6 @@ export function SessionDashboardPage() {
         )}
         {fees || loading ? (
           <StatCard
-            icon={IndianRupee}
-            tone="warning"
             label={mine ? "Outstanding (my class)" : t("dash.outstanding")}
             value={fees ? formatINR(fees.outstanding) : "—"}
             hint={collectedPct != null ? `${collectedPct}% of fees collected` : "No fees due yet"}
@@ -155,8 +148,6 @@ export function SessionDashboardPage() {
           />
         ) : (
           <StatCard
-            icon={Award}
-            tone="warning"
             label="Marks to publish"
             value={data?.unpublishedResults ?? 0}
             hint="Graded, not yet published"
@@ -164,8 +155,6 @@ export function SessionDashboardPage() {
           />
         )}
         <StatCard
-          icon={ClipboardCheck}
-          tone={data?.attendancePct != null && data.attendancePct < 75 ? "danger" : "success"}
           label={t("dash.attendance")}
           value={data?.attendancePct != null ? `${data.attendancePct}%` : "—"}
           hint={data?.attendancePct != null ? "Average across marked days" : "No attendance marked yet"}
@@ -280,11 +269,11 @@ export function SessionDashboardPage() {
                 </div>
               </div>
               <div className="flex h-3 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${collectedPct}% of fees collected`}>
-                <div className="h-full bg-success transition-[width] duration-500" style={{ width: `${collectedPct}%` }} />
+                <div className="h-full bg-chart-1 transition-[width] duration-500" style={{ width: `${collectedPct}%` }} />
               </div>
               <dl className="grid gap-3 sm:grid-cols-3">
                 <FeeFigure label="Total due" value={formatINR(fees.totalDue)} />
-                <FeeFigure label="Collected" value={formatINR(fees.collected)} dot="bg-success" />
+                <FeeFigure label="Collected" value={formatINR(fees.collected)} dot="bg-chart-1" />
                 <FeeFigure label="Outstanding" value={formatINR(fees.outstanding)} dot="bg-warning" />
               </dl>
             </div>

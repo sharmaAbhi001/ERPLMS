@@ -134,7 +134,7 @@ export function SessionLayout() {
       user.permissions.includes("school.academics.read"));
 
   const orgButton = canReachOrg(user) ? (
-    <Button variant="outline" size="sm" onClick={() => navigate("/org")} className="gap-1.5">
+    <Button variant="outline" size="sm" onClick={() => navigate("/org")} className="gap-1.5 border-frame-control-border bg-frame-control text-frame-control-text dark:border-frame-control-border dark:bg-frame-control">
       <Building2 data-icon="inline-start" />
       <span className="hidden md:inline">Organisation</span>
     </Button>
@@ -143,7 +143,7 @@ export function SessionLayout() {
   return (
     <AppShell
       brand={meta.schoolName ?? "School"}
-      subtitle={[meta.academicYear ?? "Session", meta.status].filter(Boolean).join(" · ")}
+      subtitle={meta.academicYear ? `Academic year ${meta.academicYear}` : "School workspace"}
       nav={nav}
       mobileNav={mobileNav}
       extraHeader={

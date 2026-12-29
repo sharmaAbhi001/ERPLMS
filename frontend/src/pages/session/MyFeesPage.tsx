@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CalendarDays, CircleCheck, Clock, IndianRupee, Receipt, Wallet } from "lucide-react";
+import { CalendarDays, CircleCheck, IndianRupee, Receipt, } from "lucide-react";
 import { apiGet, ApiError } from "@/lib/api";
 import { PageHeader } from "@/components/page-header";
 import { PageEmpty } from "@/components/page-empty";
@@ -204,20 +204,18 @@ export function MyFeesPage() {
                 <span className="tabular-nums">{paidPct}%</span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full bg-success" style={{ width: `${Math.min(100, paidPct)}%` }} />
+                <div className="h-full rounded-full bg-chart-1" style={{ width: `${Math.min(100, paidPct)}%` }} />
               </div>
             </div>
           </Card>
 
           <div className="grid gap-4 sm:grid-cols-3">
-            <StatCard icon={Wallet} label="Total fees" value={`₹${formatMoney(selected.totals.due)}`} tone="info" />
-            <StatCard icon={CircleCheck} label="Paid" value={`₹${formatMoney(selected.totals.paid)}`} tone="success" />
+            <StatCard label="Total fees" value={`₹${formatMoney(selected.totals.due)}`} />
+            <StatCard label="Paid" value={`₹${formatMoney(selected.totals.paid)}`} />
             <StatCard
-              icon={Clock}
               label="Outstanding"
               value={`₹${formatMoney(selected.totals.outstanding)}`}
               hint={selected.totals.outstanding > 0 ? "Please pay at the school office" : "Nothing due"}
-              tone={selected.totals.outstanding > 0 ? "warning" : "success"}
             />
           </div>
 

@@ -63,7 +63,7 @@ export function AuthLayout({
       <main className="relative flex min-w-0 flex-col px-5 py-6 sm:px-10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5 lg:invisible">
-            <span className="flex size-9 items-center justify-center rounded-lg bg-mint text-mint-foreground">
+            <span className="flex size-9 items-center justify-center rounded-lg bg-frame-logo text-frame-logo-text">
               {logo}
             </span>
             {loading ? (

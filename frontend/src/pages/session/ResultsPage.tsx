@@ -6,13 +6,10 @@ import {
   EyeOff,
   Landmark,
   Pencil,
-  Percent,
   Plus,
   Send,
   Trash2,
-  TrendingUp,
-  Users,
-} from "lucide-react";
+  } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, ApiError } from "@/lib/api";
 import { PageHeader } from "@/components/page-header";
 import { PageStack, PersonCell, TableCard, TableEmpty, TableSkeleton } from "@/components/data-kit";
@@ -329,15 +326,13 @@ export function ResultsPage() {
 
         <TabsContent value="sheet" className="flex flex-col gap-6">
           <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-            <StatCard icon={Users} label="Students" value={graded.length} hint="With at least one mark" tone="primary" loading={sheetLoading} />
-            <StatCard icon={ClipboardList} label="Papers" value={columns.length} tone="info" loading={sheetLoading} />
-            <StatCard icon={Percent} label="Class average" value={`${classAverage}%`} tone="warning" loading={sheetLoading} />
+            <StatCard label="Students" value={graded.length} hint="With at least one mark" loading={sheetLoading} />
+            <StatCard label="Papers" value={columns.length} loading={sheetLoading} />
+            <StatCard label="Class average" value={`${classAverage}%`} loading={sheetLoading} />
             <StatCard
-              icon={TrendingUp}
               label="Pass rate"
               value={`${passRate}%`}
               hint={`${passCount} of ${graded.length} passed every paper`}
-              tone="success"
               loading={sheetLoading}
             />
           </div>

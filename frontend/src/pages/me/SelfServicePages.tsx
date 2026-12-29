@@ -2,12 +2,8 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { useOutletContext } from "react-router-dom";
 import {
   BookOpen,
-  BookMarked,
-  CalendarClock,
-  CalendarOff,
   CalendarPlus,
   FileText,
-  IndianRupee,
   Plane,
   Wallet,
 } from "lucide-react";
@@ -82,19 +78,15 @@ export function MyPayslipsPage() {
           ) : (
             <div className="grid gap-4 sm:grid-cols-3">
               <StatCard
-                icon={IndianRupee}
                 label="Latest net pay"
                 value={latest ? formatINR(latest.net) : "—"}
                 hint={latest?.run ? monthLabel(latest.run.periodKey) : "No payslip yet"}
-                tone="primary"
               />
-              <StatCard icon={Wallet} label="Net pay this financial year" value={formatINR(ytd.net)} tone="success" />
+              <StatCard label="Net pay this financial year" value={formatINR(ytd.net)} />
               <StatCard
-                icon={BookMarked}
                 label="PF saved this year"
                 value={formatINR(ytd.pf)}
                 hint="Your share + school's share"
-                tone="info"
               />
             </div>
           )}
@@ -276,14 +268,12 @@ export function MyLeavePage() {
             <StatRowSkeleton count={3} />
           ) : (
             <div className="grid gap-4 sm:grid-cols-3">
-              <StatCard icon={CalendarClock} label="Awaiting approval" value={stats.pending} tone="warning" />
-              <StatCard icon={Plane} label={`Days taken in ${year}`} value={stats.taken} tone="primary" />
+              <StatCard label="Awaiting approval" value={stats.pending} />
+              <StatCard label={`Days taken in ${year}`} value={stats.taken} />
               <StatCard
-                icon={CalendarOff}
                 label="Unpaid days"
                 value={stats.unpaid}
                 hint="Deducted from salary"
-                tone={stats.unpaid ? "danger" : "neutral"}
               />
             </div>
           )}
@@ -441,15 +431,13 @@ export function MyLibraryPage() {
             <StatRowSkeleton count={3} />
           ) : (
             <div className="grid gap-4 sm:grid-cols-3">
-              <StatCard icon={BookOpen} label="On loan now" value={active.length} tone="primary" />
+              <StatCard label="On loan now" value={active.length} />
               <StatCard
-                icon={CalendarClock}
                 label="Overdue"
                 value={active.filter((l) => l.overdue).length}
-                tone={active.some((l) => l.overdue) ? "danger" : "neutral"}
                 hint="Please return these soon"
               />
-              <StatCard icon={BookMarked} label="Borrowed before" value={history.length} tone="info" />
+              <StatCard label="Borrowed before" value={history.length} />
             </div>
           )}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -461,7 +449,7 @@ export function MyLibraryPage() {
                     <div
                       key={l.id}
                       className={cn(
-                        "flex gap-3 rounded-xl border bg-card p-4 shadow-xs",
+                        "flex gap-3 rounded-xl border bg-card p-4",
                         l.overdue ? "border-destructive/40" : "border-border",
                       )}
                     >

@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 const TONE_STROKE: Record<string, string> = {
   success: "stroke-success",
-  info: "stroke-info",
+  info: "stroke-chart-1",
   warning: "stroke-warning",
   danger: "stroke-destructive",
   muted: "stroke-muted-foreground",

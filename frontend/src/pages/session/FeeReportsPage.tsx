@@ -3,11 +3,8 @@ import { useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis } from "recharts";
 import {
-  BadgePercent,
   ChevronLeft,
   ChevronRight,
-  CircleCheck,
-  Clock,
   Download,
   Hourglass,
   IndianRupee,
@@ -268,35 +265,27 @@ export function FeeReportsPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          icon={CircleCheck}
           label={t("reports.collected")}
           value={formatINR(totals?.collected ?? 0, true)}
           hint={`${collectionRate}% of billed fees`}
-          tone="success"
           loading={overviewLoading}
         />
         <StatCard
-          icon={Clock}
           label={t("reports.outstanding")}
           value={formatINR(totals?.outstanding ?? 0, true)}
           hint="Still to be collected"
-          tone="warning"
           loading={overviewLoading}
         />
         <StatCard
-          icon={Wallet}
           label="Billed"
           value={formatINR(totals?.due ?? 0, true)}
           hint={`${formatINR(totals?.paid ?? 0, true)} paid against dues`}
-          tone="info"
           loading={overviewLoading}
         />
         <StatCard
-          icon={BadgePercent}
           label={t("reports.concession")}
           value={formatINR(totals?.concession ?? 0, true)}
           hint="Waivers and discounts"
-          tone="neutral"
           loading={overviewLoading}
         />
       </div>

@@ -138,7 +138,7 @@ export function OrgSchoolsPage() {
               to={`/org/schools/${s.id}`}
               className="group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Card className="h-full transition-shadow group-hover:shadow-md group-hover:ring-primary/30">
+              <Card className="h-full transition-colors group-hover:ring-primary/30">
                 <CardContent className="flex-1 space-y-5">
                   <div className="flex items-start gap-3">
                     <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-semibold text-primary">

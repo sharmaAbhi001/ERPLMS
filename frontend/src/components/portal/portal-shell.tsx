@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Globe, LogOut, Moon, School, Search, Sun, type LucideIcon } from "lucide-react";
@@ -42,10 +42,9 @@ function isOpen(pathname: string, item: PortalMenuItem) {
 
 /**
  * The frame around a portal: menu, header and the rounded page area. It knows nothing
- * about a role; each portal passes its own menu, controls and theme name.
+ * about a role; each portal passes its own menu and controls.
  */
 export function PortalShell({
-  theme,
   brand,
   subtitle,
   menu,
@@ -53,8 +52,6 @@ export function PortalShell({
   linkTo = (path) => path,
   children,
 }: {
-  /** Matches a [data-portal] block in src/styles. */
-  theme: string;
   brand: string;
   subtitle: string;
   menu: PortalMenuGroup[];
@@ -66,13 +63,6 @@ export function PortalShell({
   const [search, setSearch] = useState(false);
   const page = useRef<HTMLElement>(null);
   const strip = useRef<HTMLElement>(null);
-
-  useLayoutEffect(() => {
-    document.documentElement.dataset.portal = theme;
-    return () => {
-      delete document.documentElement.dataset.portal;
-    };
-  }, [theme]);
 
   useEffect(() => {
     page.current?.scrollTo(0, 0);
@@ -162,7 +152,7 @@ export function PortalShell({
           id="page"
           ref={page}
           tabIndex={-1}
-          className="min-h-0 flex-1 overflow-y-auto rounded-t-[20px] bg-background text-foreground outline-none [--accent-foreground:var(--foreground)] [--accent:var(--muted)] [--ring:var(--primary)] lg:mr-3 lg:mb-3 lg:rounded-[20px]"
+          className="min-h-0 flex-1 overflow-y-auto rounded-t-[20px] portal-page outline-none lg:mr-3 lg:mb-3 lg:rounded-[20px]"
         >
           <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-7">{children}</div>
         </main>

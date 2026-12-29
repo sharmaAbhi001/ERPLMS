@@ -118,7 +118,7 @@ export function PortalLayout({ portal, items }: { portal: Portal; items: PortalN
   }
 
   const orgButton = canReachOrg(user) ? (
-    <Button variant="outline" size="sm" onClick={() => navigate("/org")} className="gap-1.5">
+    <Button variant="outline" size="sm" onClick={() => navigate("/org")} className="gap-1.5 border-frame-control-border bg-frame-control text-frame-control-text dark:border-frame-control-border dark:bg-frame-control">
       <Building2 data-icon="inline-start" />
       <span className="hidden md:inline">Organisation</span>
     </Button>

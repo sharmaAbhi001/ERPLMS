@@ -11,7 +11,6 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/status-badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Users, UserCheck, LogIn, Radio } from "lucide-react";
 
 type UserRow = {
   id: number;
@@ -147,10 +146,10 @@ export function OrgUsersPage() {
       />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={Users} label="Users in org" value={stats?.totalUsers ?? "—"} loading={!stats} />
-        <StatCard icon={UserCheck} label="Active" value={stats?.activeUsers ?? "—"} loading={!stats} />
-        <StatCard icon={LogIn} label="Have logged in" value={stats?.everLoggedIn ?? "—"} loading={!stats} />
-        <StatCard icon={Radio} label="Signed in now" value={stats?.signedInNow ?? "—"} loading={!stats} />
+        <StatCard label="Users in org" value={stats?.totalUsers ?? "—"} loading={!stats} />
+        <StatCard label="Active" value={stats?.activeUsers ?? "—"} loading={!stats} />
+        <StatCard label="Have logged in" value={stats?.everLoggedIn ?? "—"} loading={!stats} />
+        <StatCard label="Signed in now" value={stats?.signedInNow ?? "—"} loading={!stats} />
       </div>
 
       <Card>

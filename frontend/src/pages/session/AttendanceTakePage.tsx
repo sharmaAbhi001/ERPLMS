@@ -163,14 +163,12 @@ export function AttendanceTakePage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={Users} label="Students" value={roster.length} hint={cls ? cls.className : undefined} tone="primary" loading={loading} />
-        <StatCard icon={Check} label="Present" value={counts.PRESENT ?? 0} hint={`${presentPct}% of class`} tone="success" loading={loading} />
-        <StatCard icon={X} label="Absent" value={counts.ABSENT ?? 0} tone="danger" loading={loading} />
+        <StatCard label="Students" value={roster.length} hint={cls ? cls.className : undefined} loading={loading} />
+        <StatCard label="Present" value={counts.PRESENT ?? 0} hint={`${presentPct}% of class`} loading={loading} />
+        <StatCard label="Absent" value={counts.ABSENT ?? 0} loading={loading} />
         <StatCard
-          icon={Clock}
           label="Late / leave / other"
           value={roster.length - (counts.PRESENT ?? 0) - (counts.ABSENT ?? 0)}
-          tone="warning"
           loading={loading}
         />
       </div>

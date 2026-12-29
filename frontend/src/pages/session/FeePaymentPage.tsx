@@ -5,14 +5,12 @@ import {
   BadgePercent,
   Banknote,
   CircleCheck,
-  Clock,
   Download,
   Info,
   Printer,
   Receipt,
   Search,
   Undo2,
-  Users,
   Wallet,
 } from "lucide-react";
 import { apiGet, apiPost, apiPatch, ApiError } from "@/lib/api";
@@ -616,32 +614,24 @@ export function FeePaymentPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
-            icon={Users}
             label="Students"
             value={students.length.toLocaleString("en-IN")}
             hint={board ? `${board.class.className}${sectionName ? ` · ${sectionName}` : ""}` : undefined}
-            tone="primary"
           />
           <StatCard
-            icon={Wallet}
             label="Total billed"
             value={formatINR(totals.due, true)}
             hint="For the whole year"
-            tone="info"
           />
           <StatCard
-            icon={CircleCheck}
             label="Collected"
             value={formatINR(totals.paid, true)}
             hint={`${collectedPct}% of billed`}
-            tone="success"
           />
           <StatCard
-            icon={Clock}
             label="Outstanding"
             value={formatINR(totals.outstanding, true)}
             hint={`${totals.pending} student${totals.pending === 1 ? "" : "s"} with dues`}
-            tone="warning"
           />
         </div>
       )}

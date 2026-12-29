@@ -3,9 +3,7 @@ import { useOutletContext } from "react-router-dom";
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
-  BookCopy,
   BookOpen,
-  CalendarClock,
   Library,
   Plus,
   RotateCcw,
@@ -139,14 +137,12 @@ export function LibraryPage() {
         <StatRowSkeleton count={4} />
       ) : (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard icon={BookOpen} label="Titles" value={summary.titles} hint={`${summary.copies} copies`} />
-          <StatCard icon={BookCopy} label="On the shelf" value={summary.available} tone="success" />
-          <StatCard icon={ArrowUpFromLine} label="On loan" value={summary.activeLoans} tone="info" />
+          <StatCard label="Titles" value={summary.titles} hint={`${summary.copies} copies`} />
+          <StatCard label="On the shelf" value={summary.available} />
+          <StatCard label="On loan" value={summary.activeLoans} />
           <StatCard
-            icon={CalendarClock}
             label="Overdue"
             value={summary.overdue}
-            tone={summary.overdue ? "danger" : "neutral"}
             hint={summary.lost ? `${summary.lost} lost · ${summary.damaged} damaged` : undefined}
           />
         </div>

@@ -56,6 +56,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { roleName } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import { NAV_GROUP_ORDER, type NavGroup } from "@/lib/modules";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
@@ -238,14 +239,14 @@ export function AppShell({
   );
   const roleLabel = user?.isSuperAdmin
     ? "Super Admin"
-    : user?.roleCodes?.[0]?.replaceAll("_", " ") ?? user?.accessLevel;
+    : roleName(user?.roleCodes?.[0]);
 
   return (
     <SidebarProvider className="h-svh overflow-hidden">
-      <Sidebar collapsible="icon">
-        <SidebarHeader className="border-b border-sidebar-border px-3 py-3">
+      <Sidebar collapsible="icon" className="border-sidebar-border">
+        <SidebarHeader className="px-3 py-3">
           <div className="flex items-center gap-2.5">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-frame-logo text-frame-logo-text">
               <School className="size-4" strokeWidth={2} />
             </span>
             <div className="min-w-0 group-data-[collapsible=icon]:hidden">
@@ -272,7 +273,7 @@ export function AppShell({
             </SidebarGroup>
           ))}
         </SidebarContent>
-        <SidebarFooter className="border-t border-sidebar-border">
+        <SidebarFooter>
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton size="lg" className="pointer-events-none">
@@ -292,14 +293,14 @@ export function AppShell({
           </SidebarMenu>
         </SidebarFooter>
       </Sidebar>
-      <SidebarInset className="min-h-0 overflow-hidden">
-        <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b border-border bg-card/95 px-3 backdrop-blur-sm supports-backdrop-filter:bg-card/85 md:px-4">
+      <SidebarInset className="portal-frame min-h-0 overflow-hidden">
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 px-3 md:px-4">
           <SidebarTrigger />
           <Button
             type="button"
             variant="outline"
             onClick={() => setCmdOpen(true)}
-            className="hidden h-8 w-full max-w-md justify-start gap-2 px-3 text-muted-foreground md:flex"
+            className="hidden h-8 w-full max-w-md justify-start gap-2 border-frame-control-border bg-frame-control px-3 text-frame-label md:flex dark:border-frame-control-border dark:bg-frame-control"
           >
             <Search className="size-4 shrink-0" />
             <span className="flex-1 truncate text-left font-normal">{t("app.search")}</span>
@@ -369,7 +370,7 @@ export function AppShell({
             </DropdownMenu>
           </div>
         </header>
-        <main className="min-h-0 flex-1 overflow-auto bg-background px-4 py-5 pb-8 md:px-8 md:py-7">
+        <main className="portal-page min-h-0 flex-1 overflow-auto rounded-t-[20px] px-4 py-5 pb-8 md:mr-3 md:mb-3 md:rounded-[20px] md:px-7 md:py-6">
           <div className="mx-auto w-full max-w-screen-2xl">{children}</div>
         </main>
         <MobileTabBar items={tabs} />

@@ -3,12 +3,9 @@ import { Link } from "react-router-dom";
 import {
   ArrowRight,
   CircleCheck,
-  GraduationCap,
-  IndianRupee,
   Plus,
   School,
-  Users,
-} from "lucide-react";
+  } from "lucide-react";
 import { apiGet } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { PageHeader, SectionHeader } from "@/components/page-header";
@@ -104,26 +101,20 @@ export function OrgDashboardPage() {
 
       {/* KPI row */}
       <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={School} label="Schools" value={schools.length} hint="Campuses in your organization" loading={loading} />
+        <StatCard label="Schools" value={schools.length} hint="Campuses in your organization" loading={loading} />
         <StatCard
-          icon={GraduationCap}
-          tone="info"
           label="Students"
           value={totals.students.toLocaleString("en-IN")}
           hint="Active enrolments"
           loading={loading}
         />
         <StatCard
-          icon={Users}
-          tone="success"
           label="Teachers"
           value={totals.teachers.toLocaleString("en-IN")}
           hint={ratio ? `${ratio} students per teacher` : "No teachers yet"}
           loading={loading}
         />
         <StatCard
-          icon={IndianRupee}
-          tone="warning"
           label="Outstanding fees"
           value={formatINR(totals.outstanding)}
           hint="Pending across all schools"
@@ -159,7 +150,7 @@ export function OrgDashboardPage() {
               <div className="grid gap-4 md:grid-cols-2">
                 {schools.map((s) => (
                   <Link key={s.id} to={`/org/schools/${s.id}`} className="group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <Card className="h-full transition-shadow group-hover:shadow-md group-hover:ring-primary/30">
+                    <Card className="h-full transition-colors group-hover:ring-primary/30">
                       <CardContent className="space-y-4">
                         <div className="flex items-center gap-3">
                           <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-sm font-semibold text-primary">

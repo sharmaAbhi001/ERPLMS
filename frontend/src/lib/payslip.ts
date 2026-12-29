@@ -131,22 +131,22 @@ export function printPayslip(p: Payslip) {
   </div>`;
 
   const css = `
-    *{box-sizing:border-box} body{font-family:Inter,Segoe UI,Arial,sans-serif;color:#10231e;margin:0}
-    .slip{max-width:760px;margin:24px auto;padding:28px;border:1px solid #d5e3de;border-radius:12px}
-    header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0E4A3E;padding-bottom:14px;margin-bottom:16px}
-    h1{font-size:20px;margin:0;color:#0E4A3E} header p{margin:4px 0 0;color:#4b5f59;font-size:13px}
-    .status{font-size:12px;font-weight:600;color:#0E4A3E;background:#e6f4ef;border-radius:999px;padding:4px 12px}
+    *{box-sizing:border-box} body{font-family:Inter,Segoe UI,Arial,sans-serif;color:#1a1a1a;margin:0}
+    .slip{max-width:760px;margin:24px auto;padding:28px;border:1px solid #e3e3e3;border-radius:12px}
+    header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1a1a1a;padding-bottom:14px;margin-bottom:16px}
+    h1{font-size:20px;margin:0;color:#1a1a1a} header p{margin:4px 0 0;color:#565656;font-size:13px}
+    .status{font-size:12px;font-weight:600;color:#1a1a1a;background:#e6e6e6;border-radius:999px;padding:4px 12px}
     .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px;margin-bottom:18px;font-size:13px}
-    .grid div{display:flex;justify-content:space-between;border-bottom:1px dashed #e2ebe8;padding:4px 0}
-    .k{color:#5d716b} .v{font-weight:600}
+    .grid div{display:flex;justify-content:space-between;border-bottom:1px dashed #e3e3e3;padding:4px 0}
+    .k{color:#565656} .v{font-weight:600}
     table{width:100%;border-collapse:collapse;font-size:13px}
-    th{background:#f1f7f5;text-align:left;padding:8px;font-weight:600}
-    td{padding:7px 8px;border-bottom:1px solid #edf2f0} .r{text-align:right;font-variant-numeric:tabular-nums}
-    tfoot td{font-weight:700;border-top:2px solid #cfe0da;background:#f8fbfa}
-    .net{margin-top:16px;padding:14px 16px;border-radius:10px;background:#0E4A3E;color:#fff}
+    th{background:#f6f6f6;text-align:left;padding:8px;font-weight:600}
+    td{padding:7px 8px;border-bottom:1px solid #ececec} .r{text-align:right;font-variant-numeric:tabular-nums}
+    tfoot td{font-weight:700;border-top:2px solid #cfcfcf;background:#f6f6f6}
+    .net{margin-top:16px;padding:14px 16px;border-radius:10px;background:#1a1a1a;color:#fff}
     .net div{display:flex;justify-content:space-between;align-items:center;font-size:15px}
     .net strong{font-size:22px} .net p{margin:6px 0 0;font-size:12px;opacity:.85}
-    .note{font-size:12px;color:#4b5f59;margin:10px 0 0} .foot{font-size:11px;color:#8a9a95;margin-top:18px;text-align:center}
+    .note{font-size:12px;color:#565656;margin:10px 0 0} .foot{font-size:11px;color:#707070;margin-top:18px;text-align:center}
   `;
   printJs()({
     printable: html,

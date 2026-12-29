@@ -4,7 +4,7 @@ import { apiGet, apiPost } from "@/lib/api";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
 import { PAGE_ICONS } from "@/lib/nav-icons";
-import { Building2, School, Users } from "lucide-react";
+import { Building2, } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { PlanCards, toPlanCardModels } from "@/components/plan-cards";
@@ -20,9 +20,9 @@ export function SuperDashboardPage() {
     <div>
       <PageHeader icon={Building2} title="Platform" description="Organizations, plans, and audit." />
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <StatCard icon={Building2} label="Organizations" value={data?.orgs ?? "—"} loading={data == null} />
-        <StatCard icon={School} label="Schools" value={data?.schools ?? "—"} loading={data == null} />
-        <StatCard icon={Users} label="Users" value={data?.users ?? "—"} loading={data == null} />
+        <StatCard label="Organizations" value={data?.orgs ?? "—"} loading={data == null} />
+        <StatCard label="Schools" value={data?.schools ?? "—"} loading={data == null} />
+        <StatCard label="Users" value={data?.users ?? "—"} loading={data == null} />
       </div>
       <Link to="/super/organizations"><Button>Manage organizations</Button></Link>
     </div>

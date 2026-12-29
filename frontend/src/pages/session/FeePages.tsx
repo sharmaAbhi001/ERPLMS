@@ -224,7 +224,7 @@ export function FeesPage() {
                 {configured} of {items.length} have a fee plan
               </p>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full bg-success" style={{ width: `${(configured / items.length) * 100}%` }} />
+                <div className="h-full rounded-full bg-chart-1" style={{ width: `${(configured / items.length) * 100}%` }} />
               </div>
             </div>
             <nav className="max-h-[60vh] overflow-y-auto p-2" aria-label="Classes">
@@ -407,7 +407,7 @@ function FeeLineCard({
   tone: "primary" | "info" | "warning";
   children: ReactNode;
 }) {
-  const bar = { primary: "bg-primary", info: "bg-info", warning: "bg-warning" }[tone];
+  const bar = { primary: "bg-primary", info: "bg-chart-1", warning: "bg-chart-4" }[tone];
   return (
     <div className="relative overflow-hidden rounded-xl border border-border p-4">
       <span className={cn("absolute inset-y-0 left-0 w-1", bar)} />
