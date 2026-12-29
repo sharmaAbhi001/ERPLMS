@@ -2,7 +2,7 @@
 
 What was changed, for which feature. Newest first. Everything is on the `main` branch.
 
-**Database:** the newest group of changes needs 9 new tables. No existing table is altered. They exist only on local test databases until the update is run on the live one. See "To do on the live database" at the end.
+**Database:** the newest group of changes needs 9 new tables. No existing table is altered. They were added to the live database on 29 December 2026. What is left to do is at the end.
 
 ---
 
@@ -101,10 +101,8 @@ What was changed, for which feature. Newest first. Everything is on the `main` b
 
 ## To do on the live database
 
-1. **Roles.** Existing schools do not have the three new roles, and plain Staff keep their old wide access, until this is run in `backend/`:
-   - `npx tsx prisma/apply-role-update.ts` shows what would change and writes nothing.
-   - `npx tsx prisma/apply-role-update.ts --apply` makes the change. It leaves alone any Staff role a school has customised, and lists people who should move to a new role.
-2. **New tables.** The second part of 29 December needs `backend/prisma/migrations/20261229180000_calendar_discounts_online_fees`. It creates 9 tables and fills one of them (teacher subjects) from the current class assignments. Run `npx prisma migrate deploy` in `backend/`. Until then the new pages say "This is not ready yet", and the older pages keep working.
+1. **Roles: done on 29 December 2026.** The three new roles were added, and plain Staff lost access to student, class, attendance and fee records. Still to do by hand: give the receptionist and the librarian their new roles on the Staff page. To check again, run `npx tsx prisma/apply-role-update.ts` in `backend/`; without `--apply` it writes nothing.
+2. **New tables: done on 29 December 2026.** The migration `20261229180000_calendar_discounts_online_fees` is applied.
 3. **Razorpay.** Set `PAYMENT_KEYS_SECRET` on the server (a long random text; keep it, because saved keys cannot be read without it). Then the owner connects the school on its page and adds the webhook address shown there in Razorpay, for the event `payment.captured`.
 4. **Plan invoices through Razorpay** (optional). Set `BILLING_PROVIDER=razorpay`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`, and add the webhook `/api/payments/razorpay/plans` for the event `payment_link.paid`.
 5. **Uploaded files** are kept in the server folder set by `UPLOAD_DIR`. Use a folder that is backed up and is not wiped on each release.
