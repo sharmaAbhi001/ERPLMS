@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Lock,
   LogOut,
+  MonitorSmartphone,
   School,
   Search,
   Sun,
@@ -49,6 +50,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuth } from "@/lib/auth";
 import { CommandPalette } from "@/components/command-palette";
+import { DevicesDialog } from "@/components/devices-dialog";
 import { NotificationInbox } from "@/components/notification-inbox";
 import { ThemeRadioItems, ThemeToggle } from "@/components/theme-toggle";
 import {
@@ -215,6 +217,7 @@ export function AppShell({
   const navigate = useNavigate();
   const { i18n, t } = useTranslation();
   const [cmdOpen, setCmdOpen] = useState(false);
+  const [devicesOpen, setDevicesOpen] = useState(false);
   const groups = useMemo(() => groupedNav(nav), [nav]);
   const tabs = useMemo(
     () => (mobileNav?.length ? mobileNav : flattenNav(nav).filter((item) => !item.locked)),
@@ -355,6 +358,10 @@ export function AppShell({
                     <ThemeRadioItems />
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
+                <DropdownMenuItem onClick={() => setDevicesOpen(true)}>
+                  <MonitorSmartphone />
+                  {t("app.devices")}
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   variant="destructive"
@@ -368,6 +375,7 @@ export function AppShell({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            {devicesOpen ? <DevicesDialog onClose={() => setDevicesOpen(false)} /> : null}
           </div>
         </header>
         <main className="portal-page min-h-0 flex-1 overflow-auto rounded-t-[20px] px-4 py-5 pb-8 md:mr-3 md:mb-3 md:rounded-[20px] md:px-7 md:py-6">

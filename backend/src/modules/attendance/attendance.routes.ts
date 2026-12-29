@@ -8,6 +8,9 @@ import {
   requireModule,
   sendSuccess,
   AppError,
+  emitDomainEvent,
+  notifyFamilies,
+  plainDay,
 } from "../../common";
 import { prisma } from "../../infrastructure/prisma/prisma.client";
 import { assertSchoolAccess } from "../../common/schoolAccess";
@@ -17,6 +20,9 @@ import { SCOPES, assertInScope, resolveSectionScope, sectionWhere } from "../../
 function utcDay(d: Date) {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
+
+/** Older registers are usually being filled in late; families should not get a burst of old news. */
+const TELL_FAMILIES_WITHIN_DAYS = 3;
 
 class AttendanceController {
   list = async (req: Request, res: Response) => {
@@ -79,6 +85,7 @@ class AttendanceController {
     assertInScope(scope, body.classId, body.sectionId, body.academicYearId);
     const attendanceDate = utcDay(body.attendanceDate);
 
+    const studentOf = new Map<number, number>();
     if (body.rows.length) {
       const enrollmentIds = body.rows.map((r) => r.studentEnrollmentId);
       const enrollments = await prisma.studentEnrollment.findMany({
@@ -89,13 +96,15 @@ class AttendanceController {
           classId: body.classId,
           sectionId: body.sectionId,
         },
-        select: { id: true },
+        select: { id: true, studentId: true },
       });
       if (enrollments.length !== new Set(enrollmentIds).size) {
         throw new AppError("Attendance rows must belong to this class section", 400);
       }
+      for (const e of enrollments) studentOf.set(e.id, e.studentId);
     }
 
+    let absentBefore = new Set<number>();
     const data = await prisma.$transaction(async (tx) => {
       const existing = await tx.attendanceSession.findFirst({
         where: {
@@ -130,6 +139,11 @@ class AttendanceController {
           });
 
       if (body.rows.length) {
+        const before = await tx.attendanceRow.findMany({
+          where: { attendanceSessionId: session.id, status: "ABSENT" },
+          select: { studentEnrollmentId: true },
+        });
+        absentBefore = new Set(before.map((r) => r.studentEnrollmentId));
         await tx.attendanceRow.deleteMany({ where: { attendanceSessionId: session.id } });
         await tx.attendanceRow.createMany({
           data: body.rows.map((r) => ({
@@ -149,6 +163,32 @@ class AttendanceController {
     await invalidateSchoolDashboards({
       schoolId: body.schoolId,
       academicYearId: body.academicYearId,
+    });
+
+    // Saving the same register twice must not tell a family twice.
+    const newlyAbsent = body.rows.filter((r) => r.status === "ABSENT" && !absentBefore.has(r.studentEnrollmentId));
+    const corrected = body.rows.filter((r) => r.status !== "ABSENT" && absentBefore.has(r.studentEnrollmentId));
+    const ageDays = (utcDay(new Date()).getTime() - attendanceDate.getTime()) / 86_400_000;
+    if (ageDays <= TELL_FAMILIES_WITHIN_DAYS) {
+      const day = plainDay(attendanceDate);
+      const students = (rows: typeof body.rows) => rows.map((r) => studentOf.get(r.studentEnrollmentId)!);
+      await notifyFamilies(students(newlyAbsent), body.schoolId, "ABSENT", (name) => ({
+        title: `${name} was absent on ${day}`,
+        body: "If this looks wrong, please contact the class teacher.",
+      }));
+      await notifyFamilies(students(corrected), body.schoolId, "ATTENDANCE_CORRECTED", (name) => ({
+        title: `${name}'s attendance for ${day} was corrected`,
+        body: "The earlier absent mark was removed.",
+      }));
+    }
+    await emitDomainEvent({
+      eventType: "AttendanceTaken",
+      schoolId: body.schoolId,
+      academicYearId: body.academicYearId,
+      actorId: req.user!.id,
+      entityType: "AttendanceSession",
+      entityId: data.id,
+      metadata: { students: body.rows.length, newlyAbsent: newlyAbsent.length },
     });
     return sendSuccess(res, data, "Attendance saved");
   };

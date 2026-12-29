@@ -22,6 +22,7 @@ router.get("/me", authenticate, asyncHandler(authController.me));
 router.patch("/me", authenticate, asyncHandler(authController.updateMe));
 router.post("/context", authenticate, asyncHandler(authController.setContext));
 router.get("/sessions", authenticate, asyncHandler(authController.sessions));
+router.delete("/sessions", authenticate, asyncHandler(authController.revokeOtherSessions));
 router.delete("/sessions/:id", authenticate, asyncHandler(authController.revokeSession));
 
 export const authRoutes = router;

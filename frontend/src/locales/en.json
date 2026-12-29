@@ -3,6 +3,7 @@
     "name": "ERPLMS",
     "search": "Search students, modules…",
     "logout": "Log out",
+    "devices": "Signed-in devices",
     "language": "Language",
     "today": "Today",
     "commandHint": "Press Ctrl+K to jump anywhere",

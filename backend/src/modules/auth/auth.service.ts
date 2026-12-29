@@ -578,12 +578,44 @@ export class AuthService {
     return { ok: true };
   }
 
-  async listSessions(userId: number) {
-    return prisma.session.findMany({
+  /** The session the caller's own refresh cookie belongs to, if it is theirs. */
+  private currentSessionId(userId: number, refreshToken?: string) {
+    if (!refreshToken) return null;
+    try {
+      const decoded = verifyRefreshToken(refreshToken);
+      return decoded.sub === userId ? decoded.sid : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async listSessions(userId: number, refreshToken?: string) {
+    const current = this.currentSessionId(userId, refreshToken);
+    const rows = await prisma.session.findMany({
       where: { userId, isRevoked: false, expiresAt: { gt: new Date() } },
-      select: { id: true, createdAt: true, expiresAt: true },
-      orderBy: { createdAt: "desc" },
+      // updatedAt moves each time the device renews its sign-in, so it is the last use.
+      select: { id: true, createdAt: true, updatedAt: true },
+      orderBy: { updatedAt: "desc" },
     });
+    return rows.map((r) => ({ id: r.id, signedInAt: r.createdAt, lastUsedAt: r.updatedAt, current: r.id === current }));
+  }
+
+  async revokeOtherSessions(userId: number, refreshToken?: string) {
+    const current = this.currentSessionId(userId, refreshToken);
+    if (!current) throw new AppError("Sign in again to do this", 401);
+    const others = await prisma.session.findMany({
+      where: { userId, isRevoked: false, id: { not: current } },
+      select: { id: true },
+    });
+    await Promise.all(others.map((s) => sessionStore.revokeSession(s.id)));
+    await writeAuditLog({
+      action: "AUTH_OTHER_SESSIONS_ENDED",
+      entityType: "User",
+      entityId: userId,
+      userId,
+      metadata: { count: others.length },
+    });
+    return { signedOut: others.length };
   }
 
   async revokeSession(userId: number, sessionId: number) {

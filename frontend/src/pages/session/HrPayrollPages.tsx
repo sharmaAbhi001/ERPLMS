@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useOutletContext, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -487,6 +487,9 @@ export function HrPage() {
   const canManage = useAuth().hasPermission("school.hr.manage");
   const [data, setData] = useState<EmployeesResponse | null>(null);
   const [leave, setLeave] = useState<LeaveRow[] | null>(null);
+  // In the address, so a leave message in the bell can open straight on the leave list.
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "leave" ? "leave" : "employees";
   const [leaveFilter, setLeaveFilter] = useState("PENDING");
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
@@ -604,7 +607,7 @@ export function HrPage() {
         </div>
       )}
 
-      <Tabs defaultValue="employees" className="gap-5">
+      <Tabs value={tab} onValueChange={(v) => setParams(v === "leave" ? { tab: "leave" } : {}, { replace: true })} className="gap-5">
         <TabsList className="w-full sm:w-fit">
           <TabsTrigger value="employees">Employees</TabsTrigger>
           <TabsTrigger value="leave">

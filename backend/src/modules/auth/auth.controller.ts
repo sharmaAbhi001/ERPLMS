@@ -96,8 +96,13 @@ export class AuthController {
   };
 
   sessions = async (req: Request, res: Response) => {
-    const data = await authService.listSessions(req.user!.id);
+    const data = await authService.listSessions(req.user!.id, req.cookies?.refreshToken as string | undefined);
     return sendSuccess(res, data, "Sessions");
+  };
+
+  revokeOtherSessions = async (req: Request, res: Response) => {
+    const data = await authService.revokeOtherSessions(req.user!.id, req.cookies?.refreshToken as string | undefined);
+    return sendSuccess(res, data, "Other sessions ended");
   };
 
   revokeSession = async (req: Request, res: Response) => {

@@ -1,21 +1,30 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Bell, Inbox } from "lucide-react";
 import { apiGet, apiPatch } from "@/lib/api";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { PageEmpty } from "@/components/page-empty";
+import { portalOf } from "@/lib/access";
+import { useAuth } from "@/lib/auth";
+import { formatDate } from "@/lib/format";
+import { notificationLink } from "@/lib/notification-link";
 
 type Note = {
   id: number;
   title: string;
   body: string;
+  type: string;
   isRead: boolean;
   createdAt: string;
 };
 
 export function NotificationInbox() {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Note[]>([]);
 
@@ -31,10 +40,21 @@ export function NotificationInbox() {
     void load();
   }, []);
 
+  function openNote(n: Note) {
+    if (!n.isRead) void apiPatch(`/notices/inbox/${n.id}/read`, {}).then(load, load);
+    const to = notificationLink(n.type, portalOf(user), pathname);
+    if (!to) return;
+    setOpen(false);
+    navigate(to);
+  }
+
   const unread = items.filter((n) => !n.isRead).length;
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={(next) => {
+        setOpen(next);
+        if (next) void load();
+      }}>
       <PopoverTrigger
         render={<Button variant="ghost" size="icon" className="relative" />}
         aria-label={t("app.inbox")}
@@ -54,12 +74,11 @@ export function NotificationInbox() {
               key={n.id}
               type="button"
               className="block w-full border-b px-3 py-2 text-left text-sm hover:bg-muted"
-              onClick={() => {
-                void apiPatch(`/notices/inbox/${n.id}/read`, {}).then(() => void load());
-              }}
+              onClick={() => openNote(n)}
             >
               <p className={n.isRead ? "text-muted-foreground" : "font-medium"}>{n.title}</p>
               <p className="line-clamp-2 text-xs text-muted-foreground">{n.body}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{formatDate(n.createdAt)}</p>
             </button>
           ))}
           {!items.length ? (

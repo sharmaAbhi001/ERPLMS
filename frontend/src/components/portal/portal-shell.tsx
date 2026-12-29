@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Globe, LogOut, Moon, School, Search, Sun, type LucideIcon } from "lucide-react";
+import { Globe, LogOut, MonitorSmartphone, Moon, School, Search, Sun, type LucideIcon } from "lucide-react";
 import { CommandPalette } from "@/components/command-palette";
+import { DevicesDialog } from "@/components/devices-dialog";
 import { NotificationInbox } from "@/components/notification-inbox";
 import { useTheme } from "@/components/theme-provider";
 import { ThemeRadioItems } from "@/components/theme-toggle";
@@ -239,7 +240,9 @@ function AccountMenu() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const name = user?.profile ? `${user.profile.firstName} ${user.profile.lastName}`.trim() : (user?.emailId ?? "");
+  const [devicesOpen, setDevicesOpen] = useState(false);
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost" size="icon" />} aria-label={`Account: ${name}`}>
         <span className="flex size-8 items-center justify-center rounded-full border border-frame-control-border bg-frame-control text-xs font-semibold text-frame-control-text">
@@ -263,6 +266,10 @@ function AccountMenu() {
             <ThemeRadioItems />
           </DropdownMenuSubContent>
         </DropdownMenuSub>
+        <DropdownMenuItem onClick={() => setDevicesOpen(true)}>
+          <MonitorSmartphone />
+          {t("app.devices")}
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"
@@ -276,5 +283,7 @@ function AccountMenu() {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    {devicesOpen ? <DevicesDialog onClose={() => setDevicesOpen(false)} /> : null}
+    </>
   );
 }

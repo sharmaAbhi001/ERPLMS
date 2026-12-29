@@ -1,7 +1,17 @@
 import type { Request, Response } from "express";
 import { Router } from "express";
 import { z } from "zod";
-import { asyncHandler, authenticate, requireModule, sendSuccess, AppError } from "../../common";
+import {
+  asyncHandler,
+  authenticate,
+  emitDomainEvent,
+  notifyUsers,
+  plainDay,
+  requireModule,
+  sendSuccess,
+  usersWithPermission,
+  AppError,
+} from "../../common";
 import { prisma } from "../../infrastructure/prisma/prisma.client";
 import { assertSchoolAccess, resolveOwnStudentIds } from "../../common/schoolAccess";
 import { loanInclude, presentLoan } from "../library/library.routes";
@@ -285,6 +295,23 @@ class MeController {
     const { emp } = await ownEmployee(req);
     if (!emp) throw new AppError("You do not have an HR record yet. Ask the office to add you.", 404);
     const data = await prisma.hrLeaveRequest.create({ data: { ...body, employeeId: emp.id, status: "PENDING" } });
+    const approvers = await usersWithPermission(emp.schoolId, "school.hr.manage");
+    await notifyUsers(
+      approvers.filter((id) => id !== req.user!.id),
+      emp.schoolId,
+      "LEAVE_REQUESTED",
+      {
+        title: `${emp.firstName} ${emp.lastName} asked for leave`,
+        body: `${plainDay(body.startDate)} to ${plainDay(body.endDate)}. Approve or reject it in HR.`,
+      },
+    );
+    await emitDomainEvent({
+      eventType: "LeaveRequested",
+      schoolId: emp.schoolId,
+      actorId: req.user!.id,
+      entityType: "HrLeaveRequest",
+      entityId: data.id,
+    });
     return sendSuccess(res, data, "Leave requested", 201);
   };
 

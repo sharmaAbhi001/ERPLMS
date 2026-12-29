@@ -9,6 +9,10 @@ import {
   requireModule,
   sendSuccess,
   AppError,
+  emitDomainEvent,
+  notifyUsers,
+  plainDay,
+  writeAuditLog,
 } from "../../common";
 import { prisma } from "../../infrastructure/prisma/prisma.client";
 import { assertSchoolAccess } from "../../common/schoolAccess";
@@ -423,6 +427,31 @@ class HrController {
       throw new AppError("You cannot decide your own leave", 403);
     }
     const data = await prisma.hrLeaveRequest.update({ where: { id }, data: { status: body.status } });
+    if (leave.status !== body.status) {
+      const { schoolId, userId } = leave.employee;
+      const approved = body.status === "APPROVED";
+      if (userId) {
+        await notifyUsers([userId], schoolId, "LEAVE_DECIDED", {
+          title: approved ? "Your leave is approved" : "Your leave was not approved",
+          body: `${plainDay(leave.startDate)} to ${plainDay(leave.endDate)}.`,
+        });
+      }
+      await emitDomainEvent({
+        eventType: approved ? "LeaveApproved" : "LeaveRejected",
+        schoolId,
+        actorId: req.user!.id,
+        entityType: "HrLeaveRequest",
+        entityId: id,
+      });
+      await writeAuditLog({
+        action: approved ? "LEAVE_APPROVED" : "LEAVE_REJECTED",
+        entityType: "HrLeaveRequest",
+        entityId: id,
+        userId: req.user!.id,
+        organizationId: req.user!.organizationId,
+        metadata: { schoolId, employeeId: leave.employeeId, before: leave.status },
+      });
+    }
     return sendSuccess(res, data, "Leave updated");
   };
 

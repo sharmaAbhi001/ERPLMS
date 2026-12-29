@@ -9,6 +9,8 @@ import {
   requireAnyPermission,
   sendSuccess,
   AppError,
+  emitDomainEvent,
+  notifyFamilies,
 } from "../../common";
 import { prisma } from "../../infrastructure/prisma/prisma.client";
 import {
@@ -270,10 +272,29 @@ class ExamsController {
     if (!hasWideAccess(req.user!, SCOPES.examsWrite)) {
       throw new AppError("Only an academic coordinator or admin can publish results", 403);
     }
+    const fresh = await prisma.examResult.findMany({
+      where: { submission: { examId: exam.id }, resultStatus: { not: "PUBLISHED" } },
+      select: { submission: { select: { studentEnrollment: { select: { studentId: true } } } } },
+    });
     await prisma.exam.update({ where: { id: exam.id }, data: { examStatus: "PUBLISHED" } });
     await prisma.examResult.updateMany({
       where: { submission: { examId: exam.id } },
       data: { resultStatus: "PUBLISHED" },
+    });
+    // Only children whose marks were not out yet, so publishing again stays quiet for the rest.
+    const studentIds = [...new Set(fresh.map((r) => r.submission.studentEnrollment.studentId))];
+    await notifyFamilies(studentIds, exam.schoolId, "RESULTS_PUBLISHED", (name) => ({
+      title: `${name}'s results are out`,
+      body: `Marks for ${exam.examName} can be seen now.`,
+    }));
+    await emitDomainEvent({
+      eventType: "ResultsPublished",
+      schoolId: exam.schoolId,
+      academicYearId: exam.academicYearId,
+      actorId: req.user!.id,
+      entityType: "Exam",
+      entityId: exam.id,
+      metadata: { students: studentIds.length },
     });
     return sendSuccess(res, { ok: true }, "Results published");
   };
@@ -508,6 +529,19 @@ class BoardResultsController {
       where: { id },
       data: { publishedAt: publish.publish ? new Date() : null },
     });
+    if (publish.publish && !existing.publishedAt) {
+      await notifyFamilies([existing.studentId], existing.schoolId, "RESULTS_PUBLISHED", (name) => ({
+        title: `${name}'s board result is out`,
+        body: `${existing.boardName} ${existing.examYear} result can be seen now.`,
+      }));
+      await emitDomainEvent({
+        eventType: "BoardResultPublished",
+        schoolId: existing.schoolId,
+        actorId: req.user!.id,
+        entityType: "BoardResult",
+        entityId: id,
+      });
+    }
     return sendSuccess(res, data, publish.publish ? "Board result published" : "Board result unpublished");
   };
 

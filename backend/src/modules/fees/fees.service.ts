@@ -2,6 +2,9 @@
 import type { ClassFeeLine, FeeFrequency, FeeLineType } from "../../generated/prisma";
 import { prisma } from "../../infrastructure/prisma/prisma.client";
 import { AppError } from "../../common/AppError";
+import { writeAuditLog } from "../../common/audit";
+import { emitDomainEvent } from "../../common/events";
+import { inr, notifyFamilies } from "../../common/notify";
 import {
   assertSchoolAccess,
   assertStaffActor,
@@ -930,6 +933,34 @@ export class FeesService {
       academicYearId: enrollment.academicYearId,
       organizationId: enrollment.school.organizationId,
     });
+    const outstanding = mapped.totals.outstanding;
+    await notifyFamilies([enrollment.student.id], body.schoolId, "PAYMENT_RECEIVED", (name) => ({
+      title: `${inr(money(body.amount))} fee payment received for ${name}`,
+      body: `Receipt ${result.receiptNumber}. ${outstanding > 0 ? `Still to pay this year: ${inr(outstanding)}.` : "Nothing left to pay this year."}`,
+    }));
+    await emitDomainEvent({
+      eventType: "PaymentReceived",
+      organizationId: enrollment.school.organizationId,
+      schoolId: body.schoolId,
+      academicYearId: enrollment.academicYearId,
+      actorId: user.id,
+      entityType: "FeePayment",
+      entityId: result.id,
+    });
+    await writeAuditLog({
+      action: "FEE_PAYMENT_RECORDED",
+      entityType: "FeePayment",
+      entityId: result.id,
+      userId: user.id,
+      organizationId: enrollment.school.organizationId,
+      metadata: {
+        schoolId: body.schoolId,
+        studentEnrollmentId: enrollment.id,
+        amount: money(body.amount),
+        mode: result.modeOfPayment,
+        receiptNumber: result.receiptNumber,
+      },
+    });
 
     return {
       payment: result,
@@ -1227,8 +1258,17 @@ export class FeesService {
   async markInvoicePaid(user: AuthUser, id: number) {
     const invoice = await this.repository.findInvoice(id);
     if (!invoice) throw new AppError("Invoice not found", 404);
-    await assertSchoolAccess(user, invoice.schoolId);
-    return this.repository.markInvoicePaid(id);
+    const school = await assertSchoolAccess(user, invoice.schoolId);
+    const paid = await this.repository.markInvoicePaid(id);
+    await writeAuditLog({
+      action: "FEE_INVOICE_MARKED_PAID",
+      entityType: "FeeInvoice",
+      entityId: id,
+      userId: user.id,
+      organizationId: school.organizationId,
+      metadata: { schoolId: invoice.schoolId, invoiceNumber: invoice.invoiceNumber, before: invoice.invoiceStatus },
+    });
+    return paid;
   }
 
   async applyConcession(user: AuthUser, input: unknown) {
@@ -1241,7 +1281,7 @@ export class FeesService {
         reason: z.string().min(1),
       })
       .parse(input);
-    await assertSchoolAccess(user, body.schoolId);
+    const school = await assertSchoolAccess(user, body.schoolId);
     const due = body.feeDueId
       ? await prisma.feeDue.findFirst({
           where: {
@@ -1266,7 +1306,7 @@ export class FeesService {
     const concessionAmount = Number(due.concessionAmount) + body.amount;
     const newRemaining = Number(due.amountDue) - Number(due.amountPaid) - concessionAmount;
     const status = newRemaining <= 0 ? "PAID" : Number(due.amountPaid) > 0 ? "PARTIALLY_PAID" : "PENDING";
-    const [row] = await prisma.$transaction([
+    const [row, concession] = await prisma.$transaction([
       prisma.feeDue.update({
         where: { id: due.id },
         data: { concessionAmount, status },
@@ -1283,6 +1323,20 @@ export class FeesService {
       }),
     ]);
     await invalidateSchoolDashboards({ schoolId: body.schoolId });
+    await writeAuditLog({
+      action: "FEE_CONCESSION_GIVEN",
+      entityType: "FeeConcession",
+      entityId: concession.id,
+      userId: user.id,
+      organizationId: school.organizationId,
+      metadata: {
+        schoolId: body.schoolId,
+        studentEnrollmentId: body.studentEnrollmentId,
+        feeDueId: due.id,
+        amount: body.amount,
+        reason: body.reason,
+      },
+    });
     return row;
   }
 
@@ -1296,7 +1350,7 @@ export class FeesService {
         reason: z.string().min(1),
       })
       .parse(input);
-    await assertSchoolAccess(user, body.schoolId);
+    const school = await assertSchoolAccess(user, body.schoolId);
     const payment = await prisma.feePayment.findFirst({
       where: {
         id: body.feePaymentId,
@@ -1317,7 +1371,7 @@ export class FeesService {
       throw new AppError("Refund exceeds remaining payment", 400);
     }
 
-    await prisma.$transaction(async (tx) => {
+    const refund = await prisma.$transaction(async (tx) => {
       let leftover = money(body.amount);
       let unapplied = money(payment.unappliedAmount);
 
@@ -1356,7 +1410,7 @@ export class FeesService {
         where: { id: payment.id },
         data: { unappliedAmount: unapplied },
       });
-      await tx.feeRefund.create({
+      return tx.feeRefund.create({
         data: {
           schoolId: body.schoolId,
           studentEnrollmentId: body.studentEnrollmentId,
@@ -1368,6 +1422,20 @@ export class FeesService {
       });
     });
     await invalidateSchoolDashboards({ schoolId: body.schoolId });
+    await writeAuditLog({
+      action: "FEE_REFUND_RECORDED",
+      entityType: "FeeRefund",
+      entityId: refund.id,
+      userId: user.id,
+      organizationId: school.organizationId,
+      metadata: {
+        schoolId: body.schoolId,
+        studentEnrollmentId: body.studentEnrollmentId,
+        feePaymentId: payment.id,
+        amount: body.amount,
+        reason: body.reason,
+      },
+    });
     return { ok: true };
   }
 
