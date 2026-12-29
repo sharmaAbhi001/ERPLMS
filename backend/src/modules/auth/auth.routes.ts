@@ -5,14 +5,13 @@ import {
   forgotPasswordRateLimit,
   loginRateLimit,
   otpVerifyRateLimit,
-  refreshRateLimit,
 } from "../../common";
 import { authController } from "./auth.controller";
 
 const router = Router();
 
 router.post("/login", loginRateLimit(), asyncHandler(authController.login));
-router.post("/refresh", refreshRateLimit(), asyncHandler(authController.refresh));
+router.post("/refresh", asyncHandler(authController.refresh));
 router.post("/logout", asyncHandler(authController.logout));
 // Password reset: request a code -> verify it -> set the new password.
 router.post("/forgot-password", forgotPasswordRateLimit(), asyncHandler(authController.forgotPassword));

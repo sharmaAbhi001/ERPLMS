@@ -11,10 +11,13 @@ import {
   emitDomainEvent,
   notifyFamilies,
   plainDay,
+  SafeResend,
+  saveOnce,
 } from "../../common";
 import { prisma } from "../../infrastructure/prisma/prisma.client";
 import { assertSchoolAccess } from "../../common/schoolAccess";
 import { invalidateSchoolDashboards } from "../../infrastructure/cache";
+import { schoolAnswer, schoolList } from "./absence";
 import { SCOPES, assertInScope, resolveSectionScope, sectionWhere } from "../../common/sectionScope";
 
 function utcDay(d: Date) {
@@ -65,6 +68,8 @@ class AttendanceController {
         classId: z.number().int().positive(),
         sectionId: z.number().int().positive(),
         attendanceDate: z.coerce.date(),
+        /** `updatedAt` of the register this page was showing, or null when there was none. */
+        basedOn: z.string().datetime().nullable().optional(),
         takenByTeacherId: z.number().int().positive().optional().nullable(),
         rows: z
           .array(
@@ -105,7 +110,9 @@ class AttendanceController {
     }
 
     let absentBefore = new Set<number>();
-    const data = await prisma.$transaction(async (tx) => {
+    const safe = SafeResend.from(req, "ATTENDANCE", body);
+    const save = () => prisma.$transaction(async (tx) => {
+      await safe?.claim(tx);
       const existing = await tx.attendanceSession.findFirst({
         where: {
           schoolId: body.schoolId,
@@ -117,6 +124,12 @@ class AttendanceController {
       });
       if (existing?.locked) {
         throw new AppError("Attendance session is locked", 409);
+      }
+      // A register kept on a device may be old. It must not wipe out what someone else saved since.
+      if (existing && body.basedOn !== undefined && existing.updatedAt.toISOString() !== body.basedOn) {
+        const last = await tx.idempotencyKey.findFirst({ where: { action: "ATTENDANCE", resultId: existing.id }, orderBy: { id: "desc" } });
+        const mineIsLast = last?.userId === req.user!.id && last.createdAt >= new Date(existing.updatedAt.getTime() - 5000);
+        if (!mineIsLast) throw new AppError("Someone else changed this attendance after you opened it", 409, { reason: "CHANGED" });
       }
       const session = existing
         ? await tx.attendanceSession.update({
@@ -154,11 +167,16 @@ class AttendanceController {
           })),
         });
       }
+      await safe?.finish(tx, session.id);
       return tx.attendanceSession.findUniqueOrThrow({
         where: { id: session.id },
         include: { attendanceRows: true },
       });
     });
+    const { value: data, fresh } = await saveOnce(safe, save, (id) =>
+      prisma.attendanceSession.findUniqueOrThrow({ where: { id }, include: { attendanceRows: true } }),
+    );
+    if (!fresh) return sendSuccess(res, data, "Attendance was already saved");
 
     await invalidateSchoolDashboards({
       schoolId: body.schoolId,
@@ -231,6 +249,20 @@ router.post(
   requireAnyPermission("school.attendance.manage", "school.attendance.manage.assigned"),
   requireModule("ATTENDANCE"),
   asyncHandler(controller.create),
+);
+router.get(
+  "/absences",
+  authenticate,
+  requireAnyPermission("school.attendance.read", "school.attendance.read.assigned"),
+  requireModule("ATTENDANCE"),
+  asyncHandler(schoolList),
+);
+router.post(
+  "/absences/:id/answer",
+  authenticate,
+  requireAnyPermission("school.attendance.manage", "school.attendance.manage.assigned"),
+  requireModule("ATTENDANCE"),
+  asyncHandler(schoolAnswer),
 );
 router.get(
   "/:id",

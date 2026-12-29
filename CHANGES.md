@@ -6,6 +6,35 @@ What was changed, for which feature. Newest first. Everything is on the `main` b
 
 ---
 
+## 29 December 2026, fourth part: absence reports, weak internet, fair limits
+
+**Database:** 2 new tables, `AbsenceReport` and `IdempotencyKey` (migration `20261229200000_absence_and_safe_resend`). No existing table is altered. **Not yet added to the live database.** Until it is, absence reports show as empty, and attendance and fees cannot be saved with the new pages: they wait on the device.
+
+### Parents tell the school about an absence
+- **What:** a parent sends the days and the reason. The class teacher (or the office, if there is none) gets a message and allows it or says why not. Allowed days are already set to Leave when attendance is taken, and days already marked Absent become Leave, except in a locked register.
+- **Rules:** only a parent, only for their own child, at most 30 days, up to 7 days afterwards. A parent can take it back until it is answered.
+- **Where:** `backend/src/modules/attendance/absence.ts`, `frontend/src/components/portal/family-absence.tsx`, `frontend/src/pages/session/AbsenceRequestsPage.tsx`, `backend/test/absence.db.test.ts`
+
+### Attendance and fees are not lost when the internet is
+- **What:** each save is written on the device first, then sent. It is tried 3 times. If that fails it stays on the device, a bar says so on every page, and it is sent when the internet is back. A payment then shows its receipt number, booked with the time the money was taken.
+- **Never twice:** every save has its own key (`Idempotency-Key`), stored in the same database transaction as the save. Sent again, it returns the first result.
+- **Never over someone else's work:** an old register from a device does not replace one another person saved later. The teacher chooses which to keep.
+- **Limits:** the page must already be open. A browser cannot load the app from nothing without internet. Online payments always need internet.
+- **Where:** `backend/src/common/idempotency.ts`, `frontend/src/lib/outbox.ts`, `frontend/src/components/unsent.tsx`, `frontend/src/lib/api.ts` (`postCritical`), `backend/test/safe-resend.db.test.ts`, `frontend/src/lib/outbox.test.ts`
+
+### A weak connection no longer signs anyone out
+- **What:** only a clear "this sign-in is over" from the server signs a person out. If the server is busy or cannot be reached, the app says so and keeps trying.
+- **Where:** `frontend/src/lib/api.ts`, `frontend/src/lib/auth.tsx`, `frontend/src/components/cant-reach.tsx`
+
+### Limits for each sign-in, not for each internet address
+- **What:** a token bucket for each session: 120 calls at once, then 4 a second. Asking to stay signed in: 30 at once, then 1 every 5 seconds. Only calls without a sign-in are counted by address. It replaces the limit of 3,000 below. Shared between servers when Redis is on.
+- **Where:** `backend/src/common/token-bucket.ts`, `backend/test/token-bucket.test.ts`
+
+### Known fault, not from this change
+- Two old migrations (`20260811000000_multi_tenant_phase1`, `20260811010000_production_rbac`) start with a hidden character, so `prisma migrate deploy` stops on an empty database. Databases that already have them are fine.
+
+---
+
 ## 29 December 2026, third part: family portals and accessibility
 
 No database change.

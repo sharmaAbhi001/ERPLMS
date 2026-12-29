@@ -175,6 +175,8 @@ Legend: **Full** = backend API + frontend screen · **API** = backend only, no s
 | Feature | Status |
 |---|---|
 | Daily attendance per section: Present, Absent, Leave, Tardy, Early out, Excused | Full (`AttendanceTakePage`) |
+| Absence reports by parents, answered by the class teacher or office | Full (`AbsenceRequestsPage`, `FamilyAbsence`) |
+| Attendance and fee payments kept on the device without internet, sent later, never twice | Full (page must be open; `outbox.ts`) |
 | Session status, lock | Full |
 
 ### Timetable

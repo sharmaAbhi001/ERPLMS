@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useOutletContext, useSearchParams } from "react-router-dom";
+import { useLocation, useOutletContext, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   BadgePercent,
@@ -63,6 +63,8 @@ import {
 import { toast } from "@/components/ui/toast";
 import { formatDate, formatINR } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
+import { SENT_EVENT, sendOrKeep, unsent, useOutbox } from "@/lib/outbox";
+import { useSay } from "@/lib/words";
 import type { SessionCtx } from "./session-ctx";
 import { cn } from "@/lib/utils";
 import {
@@ -260,9 +262,14 @@ export function FeePaymentPage() {
   // Class teachers get this board read-only for their own class; only accounts staff collect.
   const canCollect = useAuth().hasPermission("school.fees.manage");
   const [searchParams] = useSearchParams();
+  const { pathname } = useLocation();
+  const w = useSay();
+  const saved = unsent(useOutbox((o) => o.items)).filter((i) => i.kind === "fee");
+  /** Money already taken for this student that the school's books do not show yet. */
+  const notSent = (enrollmentId: number) => saved.filter((i) => i.subject === `fee:${enrollmentId}`).reduce((sum, i) => sum + (i.about.amount ?? 0), 0);
   const deepClassId = searchParams.get("classId");
   const deepEnrollmentId = searchParams.get("enrollmentId");
-  const deepOpened = useRef(false);
+  const deepOpened = useRef<string | null>(null);
   const [classList, setClassList] = useState<StructureListItem[]>([]);
   const [classId, setClassId] = useState("");
   const [sectionId, setSectionId] = useState("");
@@ -316,6 +323,15 @@ export function FeePaymentPage() {
       .catch(() => setClassList([]));
   }, [schoolId, academicYearId]);
 
+  const [oldBoard, setOldBoard] = useState(false);
+  const boardRef = useRef(board);
+  boardRef.current = board;
+
+  // "Open to print" in the saved list may point at another class than the one on screen.
+  useEffect(() => {
+    if (deepClassId) setClassId(deepClassId);
+  }, [deepClassId]);
+
   const loadBoard = useCallback(async () => {
     if (!classId) return;
     setLoading(true);
@@ -330,7 +346,13 @@ export function FeePaymentPage() {
       if (sectionId) qs.set("sectionId", sectionId);
       const data = await apiGet<BoardResponse>(`/fees/payments/board?${qs}`);
       setBoard(data);
+      setOldBoard(false);
     } catch (e) {
+      // Without internet the list on screen stays, so fees can still be taken.
+      if (e instanceof ApiError && e.status === 0 && String(boardRef.current?.class.id) === classId) {
+        setOldBoard(true);
+        return;
+      }
       setBoard(null);
       setError(e instanceof ApiError ? e.message : "Failed to load board");
     } finally {
@@ -340,13 +362,22 @@ export function FeePaymentPage() {
 
   useEffect(() => {
     void loadBoard();
+    // Payments that waited on this device have just reached the school.
+    const again = () => void loadBoard();
+    window.addEventListener(SENT_EVENT, again);
+    return () => window.removeEventListener(SENT_EVENT, again);
   }, [loadBoard]);
 
   useEffect(() => {
     setSectionId("");
   }, [classId]);
 
-  const students = useMemo(() => board?.students ?? [], [board]);
+  const students = useMemo(() => {
+    const all = board?.students ?? [];
+    if (!oldBoard) return all;
+    const text = q.trim().toLowerCase();
+    return all.filter((s) => (!sectionId || String(s.sectionId) === sectionId) && (!text || `${s.studentName} ${s.rollNumber}`.toLowerCase().includes(text)));
+  }, [board, oldBoard, q, sectionId]);
 
   async function openLedger(s: BoardStudent) {
     setLedgerStudent(s);
@@ -364,10 +395,10 @@ export function FeePaymentPage() {
   }
 
   useEffect(() => {
-    if (deepOpened.current || !deepEnrollmentId || !students.length) return;
+    if (!deepEnrollmentId || deepOpened.current === deepEnrollmentId || !students.length) return;
     const match = students.find((s) => String(s.enrollmentId) === deepEnrollmentId);
     if (!match) return;
-    deepOpened.current = true;
+    deepOpened.current = deepEnrollmentId;
     void openLedger(match);
   }, [deepEnrollmentId, students]);
 
@@ -384,9 +415,13 @@ export function FeePaymentPage() {
     setPayBusy(true);
     setPayError(null);
     try {
-      const result = await apiPost<PayResult>(
-        examOnly ? "/fees/payments/exam" : "/fees/payments",
-        {
+      const reply = await sendOrKeep<PayResult>({
+        kind: "fee",
+        path: examOnly ? "/fees/payments/exam" : "/fees/payments",
+        subject: `fee:${target.enrollmentId}`,
+        about: { name: target.studentName, amount: Number(amount) },
+        link: `${pathname}?classId=${classId}&enrollmentId=${target.enrollmentId}`,
+        body: {
           schoolId,
           studentEnrollmentId: target.enrollmentId,
           amount: Number(amount),
@@ -395,7 +430,16 @@ export function FeePaymentPage() {
           paidByName: paidByName || undefined,
           referenceNo: referenceNo || undefined,
         },
-      );
+      });
+      if (!reply.sent) {
+        toast.add({ title: w("Saved on this device. The receipt comes when the internet is back."), type: "warning" });
+        resetPayForm();
+        setAmount("");
+        setExamTarget(null);
+        setPayTarget(null);
+        return;
+      }
+      const result = reply.data;
       setLastReceipt(result);
       setPrintOverride("");
       resetPayForm();
@@ -493,6 +537,11 @@ export function FeePaymentPage() {
 
   const payDialogFields = (
     <>
+      {activeTarget && notSent(activeTarget.enrollmentId) ? (
+        <p role="status" className="rounded-[8px] bg-warning-soft px-4 py-3 text-sm text-warning-foreground">
+          {w("{{amount}} was already taken from this student on this device and is not sent yet. Do not take it again.", { amount: formatINR(notSent(activeTarget.enrollmentId)) })}
+        </p>
+      ) : null}
       {activeTarget ? (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3">
           <PersonCell
@@ -739,6 +788,7 @@ export function FeePaymentPage() {
                           <>
                             Roll {s.rollNumber}
                             {s.sectionName ? ` · ${s.sectionName}` : ""}
+                            {notSent(s.enrollmentId) ? <span className="block font-medium text-warning-foreground">{w("{{amount}} taken, not sent yet", { amount: formatINR(notSent(s.enrollmentId)) })}</span> : null}
                             {!s.hasAssignment ? (
                               <span className="ml-1.5 font-medium text-warning-foreground">· No fee plan</span>
                             ) : null}

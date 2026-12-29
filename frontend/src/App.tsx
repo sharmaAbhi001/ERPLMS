@@ -50,6 +50,7 @@ import { StudentsDirectoryPage } from "@/pages/session/StudentsDirectoryPage";
 import { StudentAdmitPage } from "@/pages/session/StudentAdmitPage";
 import { SessionDashboardPage } from "@/pages/session/DashboardPage";
 import { Student360Page } from "@/pages/session/Student360Page";
+import { AbsenceRequestsPage } from "@/pages/session/AbsenceRequestsPage";
 import { AttendanceTakePage } from "@/pages/session/AttendanceTakePage";
 import { TimetableBuilderPage } from "@/pages/session/TimetableBuilderPage";
 import { ExamsWorkspacePage } from "@/pages/session/ExamsWorkspacePage";
@@ -199,6 +200,7 @@ export default function App() {
               <Route path="timetable" element={<TimetableBuilderPage />} />
               <Route path="timetable/periods" element={<PeriodsPage />} />
               <Route path="attendance" element={<AttendanceTakePage />} />
+              <Route path="attendance/absences" element={<AbsenceRequestsPage />} />
               <Route path="exams" element={<ExamsWorkspacePage />} />
               <Route path="results" element={<ResultsPage />} />
               <Route path="my-results" element={<MyResultsPage />} />
@@ -256,6 +258,7 @@ export default function App() {
               <Route path="students" element={<StudentsDirectoryPage />} />
               <Route path="students/:studentId" element={<Student360Page />} />
               <Route path="attendance" element={<AttendanceTakePage />} />
+              <Route path="attendance/absences" element={<AbsenceRequestsPage />} />
               <Route path="exams" element={<ExamsWorkspacePage />} />
               <Route path="results" element={<ResultsPage />} />
               <Route path="fees/payments" element={<FeePaymentPage />} />

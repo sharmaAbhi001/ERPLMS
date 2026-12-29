@@ -110,7 +110,8 @@ Web portals for students and parents exist. Still to do:
 - [ ] **Parent ↔ teacher messaging.**
 - [ ] **Push notifications.**
 - [x] **LMS progress and assignments in the parent view.**
-- [ ] **Report an absence or ask for leave from the parent portal** (needs a new table).
+- [x] **Report an absence or ask for leave from the parent portal.**
+- [ ] **Open the app without internet** (today a page that is already open keeps working for attendance and fees).
 - [ ] **Hindi for the staff, owner and Super Admin portals** (see `ACCESSIBILITY.md`).
 - [ ] **AI parent assistant and AI learning assistant inside the apps.**
 - [ ] **Dedicated teacher experience** (a teacher home: my classes, my timetable, pending marking).

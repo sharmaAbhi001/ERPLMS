@@ -220,8 +220,6 @@ export class AuthService {
     }
 
     const { payload, profile } = buildAuthPayload(user, null, undefined, selectedMembership);
-    const accessToken = signAccessToken(payload);
-
     const refreshExpiresMs = parseDurationToMs(config.jwt.refreshExpiresIn);
     const expiresAt = new Date(Date.now() + refreshExpiresMs);
 
@@ -233,6 +231,7 @@ export class AuthService {
       expiresAt,
     });
 
+    const accessToken = signAccessToken({ ...payload, sid: session.id });
     const refreshToken = signRefreshToken({ sub: user.id, sid: session.id });
     const refreshTokenHash = hashToken(refreshToken);
     const saved = await prisma.session.update({
@@ -285,7 +284,7 @@ export class AuthService {
     );
 
     if (this.isGraceReuse(session, presentedHash)) {
-      return { accessToken: signAccessToken(payload), user: profile, rotated: false as const };
+      return { accessToken: signAccessToken({ ...payload, sid: session.id }), user: profile, rotated: false as const };
     }
 
     const nextRefreshToken = signRefreshToken({ sub: user.id, sid: session.id });
@@ -293,7 +292,7 @@ export class AuthService {
     const rotated = await sessionStore.rotateIfMatch(session.id, session.refreshTokenHash, nextHash);
     if (rotated) {
       return {
-        accessToken: signAccessToken(payload),
+        accessToken: signAccessToken({ ...payload, sid: session.id }),
         refreshToken: nextRefreshToken,
         user: profile,
         rotated: true as const,
@@ -305,7 +304,7 @@ export class AuthService {
       throw new AppError("Invalid refresh token", 401);
     }
     if (this.isGraceReuse(authoritative, presentedHash)) {
-      return { accessToken: signAccessToken(payload), user: profile, rotated: false as const };
+      return { accessToken: signAccessToken({ ...payload, sid: session.id }), user: profile, rotated: false as const };
     }
 
     await this.revokeStolenFamily(authoritative, decoded.sub);
@@ -401,7 +400,7 @@ export class AuthService {
   }
 
   /** Enter academic session context; re-issues access token with SESSION level. */
-  async setContext(userId: number, input: unknown, organizationId?: number | null) {
+  async setContext(userId: number, input: unknown, organizationId?: number | null, sessionId?: number) {
     const body = contextSchema.parse(input ?? {});
     const user = await authRepository.findUserById(userId);
     if (!user) throw new AppError("User not found", 404);
@@ -416,7 +415,7 @@ export class AuthService {
       context.schoolId,
       pickMembership(user, organizationId),
     );
-    const accessToken = signAccessToken(payload);
+    const accessToken = signAccessToken(sessionId ? { ...payload, sid: sessionId } : payload);
     return { accessToken, user: profile };
   }
 

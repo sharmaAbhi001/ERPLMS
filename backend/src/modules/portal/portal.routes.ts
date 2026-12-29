@@ -3,6 +3,7 @@ import { Router } from "express";
 import { asyncHandler, authenticate, requireModule, sendSuccess, AppError } from "../../common";
 import { prisma } from "../../infrastructure/prisma/prisma.client";
 import { assertSchoolAccess, resolveOwnStudentIds } from "../../common/schoolAccess";
+import { familyList, familyReport, familyTakeBack } from "../attendance/absence";
 import { attendance, day, learning } from "./family";
 
 function resolvePortalSchoolId(user: { schoolId: number | null }, querySchoolId: unknown) {
@@ -155,6 +156,9 @@ const router = Router();
 router.get("/home", authenticate, asyncHandler(c.home));
 router.get("/day", authenticate, asyncHandler(day));
 router.get("/attendance", authenticate, requireModule("ATTENDANCE"), asyncHandler(attendance));
+router.get("/absences", authenticate, requireModule("ATTENDANCE"), asyncHandler(familyList));
+router.post("/absences", authenticate, requireModule("ATTENDANCE"), asyncHandler(familyReport));
+router.post("/absences/:id/take-back", authenticate, requireModule("ATTENDANCE"), asyncHandler(familyTakeBack));
 router.get("/learning", authenticate, requireModule("LMS"), asyncHandler(learning));
 router.get("/session", authenticate, asyncHandler(c.session));
 export const portalRoutes = router;

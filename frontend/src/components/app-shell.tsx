@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   ChevronRight,
@@ -51,6 +51,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useAuth } from "@/lib/auth";
 import { CommandPalette } from "@/components/command-palette";
 import { DevicesDialog } from "@/components/devices-dialog";
+import { UnsentBar, useSignOut } from "@/components/unsent";
 import { NotificationInbox } from "@/components/notification-inbox";
 import { ThemeRadioItems, ThemeToggle } from "@/components/theme-toggle";
 import {
@@ -214,8 +215,8 @@ export function AppShell({
   extraHeader?: ReactNode;
   children: ReactNode;
 }) {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { signOut, dialog: signOutDialog } = useSignOut();
   const { i18n, t } = useTranslation();
   const [cmdOpen, setCmdOpen] = useState(false);
   const [devicesOpen, setDevicesOpen] = useState(false);
@@ -367,21 +368,19 @@ export function AppShell({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   variant="destructive"
-                  onClick={async () => {
-                    await logout();
-                    navigate("/login");
-                  }}
+                  onClick={signOut}
                 >
                   <LogOut />
                   {t("app.logout")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            {signOutDialog}
             {devicesOpen ? <DevicesDialog onClose={() => setDevicesOpen(false)} /> : null}
           </div>
         </header>
         <main id="page" tabIndex={0} className="portal-page min-h-0 flex-1 outline-none overflow-auto rounded-t-[20px] px-4 py-5 pb-8 md:mr-3 md:mb-3 md:rounded-[20px] md:px-7 md:py-6">
-          <div className="mx-auto w-full max-w-screen-2xl">{children}</div>
+          <div className="mx-auto w-full max-w-screen-2xl"><UnsentBar />{children}</div>
         </main>
         <MobileTabBar items={tabs} />
       </SidebarInset>

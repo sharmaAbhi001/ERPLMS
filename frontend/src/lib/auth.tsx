@@ -4,10 +4,14 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { apiGet, apiPost, getAccessToken, setAccessToken, setAuthFailureHandler, silentRefresh } from "@/lib/api";
+import { CantReachSchool } from "@/components/cant-reach";
+import { forgetCopies } from "@/lib/device-copy";
+import { openOutbox } from "@/lib/outbox";
+import { apiGet, apiPost, getAccessToken, isPassing, setAccessToken, setAuthFailureHandler, silentRefresh } from "@/lib/api";
 import { useThemeStore, type ThemePreference } from "@/stores/theme-store";
 import { managesYears, portalHome, portalOf } from "@/lib/access";
 
@@ -60,9 +64,19 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/** Set when someone signs out without internet, so the server is told before anything else next time. */
+const SIGNED_OUT = "erplms-signed-out";
+const signedOutHere = {
+  get: () => { try { return localStorage.getItem(SIGNED_OUT) === "1"; } catch { return false; } },
+  set: (on: boolean) => { try { if (on) localStorage.setItem(SIGNED_OUT, "1"); else localStorage.removeItem(SIGNED_OUT); } catch { /* storage is off */ } },
+};
+const RETRY_MS = [2000, 5000, 10_000, 20_000, 30_000];
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  /** How often we failed to reach the server while opening the app; null = not failing. */
+  const [unreached, setUnreached] = useState<number | null>(null);
 
   const refreshMe = useCallback(async () => {
     if (!getAccessToken()) {
@@ -77,6 +91,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     hydrateTheme(me);
   }, []);
 
+  const opening = useRef(false);
+  const open = useCallback(async () => {
+    if (opening.current) return;
+    opening.current = true;
+    try {
+      if (signedOutHere.get()) {
+        await apiPost("/auth/logout", {});
+        signedOutHere.set(false);
+      }
+      await refreshMe();
+      setUnreached(null);
+      setLoading(false);
+    } catch (e) {
+      if (isPassing(e) && !signedOutHere.get()) {
+        setUnreached((n) => (n ?? 0) + 1);
+        return;
+      }
+      setAccessToken(null);
+      setUser(null);
+      setUnreached(null);
+      setLoading(false);
+    } finally {
+      opening.current = false;
+    }
+  }, [refreshMe]);
+
   useEffect(() => {
     setAuthFailureHandler(() => {
       setAccessToken(null);
@@ -86,13 +126,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    refreshMe()
-      .catch(() => {
-        setAccessToken(null);
-        setUser(null);
-      })
-      .finally(() => setLoading(false));
-  }, [refreshMe]);
+    void open();
+  }, [open]);
+
+  // Still signed in, only not connected: keep trying, sooner when the internet comes back.
+  useEffect(() => {
+    if (unreached === null) return;
+    const again = () => void open();
+    const timer = setTimeout(again, RETRY_MS[Math.min(unreached, RETRY_MS.length) - 1]);
+    window.addEventListener("online", again);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("online", again);
+    };
+  }, [unreached, open]);
+
+  const userId = user?.id ?? null;
+  useEffect(() => openOutbox(userId), [userId]);
 
   const login = useCallback(
     async (email: string, password: string, orgSlug?: string) => {
@@ -100,6 +150,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         "/auth/login",
         { email, password, orgSlug },
       );
+      signedOutHere.set(false);
       setAccessToken(result.accessToken);
       setUser(result.user);
       hydrateTheme(result.user);
@@ -111,9 +162,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     try {
       await apiPost("/auth/logout", {});
-    } catch {
-      // ignore
+    } catch (e) {
+      if (isPassing(e)) signedOutHere.set(true);
     }
+    forgetCopies();
     setAccessToken(null);
     setUser(null);
   }, []);
@@ -151,7 +203,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user, loading, login, logout, refreshMe, setSessionContext, hasPermission],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={value}>{unreached !== null ? <CantReachSchool onRetry={() => void open()} /> : children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

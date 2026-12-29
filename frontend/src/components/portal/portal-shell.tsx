@@ -1,10 +1,11 @@
 import { SkipLink } from "@/components/route-a11y";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Globe, LogOut, MonitorSmartphone, Moon, School, Search, Sun, type LucideIcon } from "lucide-react";
 import { CommandPalette } from "@/components/command-palette";
 import { DevicesDialog } from "@/components/devices-dialog";
+import { UnsentBar, useSignOut } from "@/components/unsent";
 import { NotificationInbox } from "@/components/notification-inbox";
 import { useTheme } from "@/components/theme-provider";
 import { ThemeRadioItems } from "@/components/theme-toggle";
@@ -154,7 +155,7 @@ export function PortalShell({
           tabIndex={0}
           className="min-h-0 flex-1 overflow-y-auto rounded-t-[20px] portal-page outline-none lg:mr-3 lg:mb-3 lg:rounded-[20px]"
         >
-          <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-7">{children}</div>
+          <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-7"><UnsentBar />{children}</div>
         </main>
       </div>
 
@@ -235,9 +236,9 @@ function LanguageButton() {
 }
 
 function AccountMenu() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const { signOut, dialog: signOutDialog } = useSignOut();
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const name = user?.profile ? `${user.profile.firstName} ${user.profile.lastName}`.trim() : (user?.emailId ?? "");
   const [devicesOpen, setDevicesOpen] = useState(false);
   return (
@@ -273,16 +274,14 @@ function AccountMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"
-          onClick={async () => {
-            await logout();
-            navigate("/login");
-          }}
+          onClick={signOut}
         >
           <LogOut />
           {t("app.logout")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    {signOutDialog}
     {devicesOpen ? <DevicesDialog onClose={() => setDevicesOpen(false)} /> : null}
     </>
   );

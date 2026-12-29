@@ -1,14 +1,16 @@
 import { useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useOutletContext, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Check, ChevronLeft, ChevronRight, Clock, Minus, X } from "lucide-react";
 import { PageStack } from "@/components/data-kit";
 import { LoadError, LoadingBlock, NumberCard, NumberCards, PageMessage, PageTitle, PortalButton, SectionCard, StatusPill } from "@/components/portal/portal-kit";
 import { ChildPicker, useChild } from "@/components/portal/child";
+import { FamilyAbsence } from "@/components/portal/family-absence";
 import { DAY_TONE, dayText, type Attendance, type DayStatus } from "@/lib/family";
 import { addMonths, monthWeeks, today } from "@/lib/school-calendar";
 import { useApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
+import { useSay } from "@/lib/words";
 import type { SessionCtx } from "@/pages/session/session-ctx";
 
 const ICON = { success: Check, danger: X, warning: Clock, neutral: Minus } as const;
@@ -22,13 +24,23 @@ export function MyAttendancePage() {
   const [child, choose] = useChild(portal);
   const { data, error, loading, retry } = useApi<Attendance | null>(`/portal/attendance?studentId=${child?.studentId ?? 0}&academicYearId=${academicYearId}`);
   const name = child?.name.split(" ")[0] ?? "";
+  const w = useSay();
+  const [params, setParams] = useSearchParams();
+  const asking = params.get("tell") === "1";
+  const setAsking = (open: boolean) => setParams(open ? { tell: "1" } : {}, { replace: true });
   return (
     <PageStack>
       <PageTitle
         title={t("family.attendance")}
         summary={data?.marked ? t("attendance.summary", { name, came: data.came, marked: data.marked }) : undefined}
-        action={<ChildPicker list={portal?.children ?? []} value={child?.studentId ?? null} onChange={choose} />}
+        action={
+          <div className="flex flex-wrap items-center gap-3">
+            <ChildPicker list={portal?.children ?? []} value={child?.studentId ?? null} onChange={choose} />
+            {child && portal?.kind === "parent" ? <PortalButton main onClick={() => setAsking(true)}>{w("Tell the school about an absence")}</PortalButton> : null}
+          </div>
+        }
       />
+      {child ? <FamilyAbsence key={`a${child.studentId}`} studentId={child.studentId} yearId={academicYearId} name={name} asking={asking} setAsking={setAsking} /> : null}
       {!child ? <PageMessage title={t("family.noChild")} text={t("family.noChildText")} />
         : error ? <LoadError what={t("attendance.what")} onRetry={retry} />
         : loading ? <LoadingBlock className="h-96" />

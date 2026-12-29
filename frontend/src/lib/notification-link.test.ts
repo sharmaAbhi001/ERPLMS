@@ -6,6 +6,8 @@ describe("notificationLink", () => {
     expect(notificationLink("PAYMENT_RECEIVED", "parent", "/parent/home")).toBe("/parent/my-fees");
     expect(notificationLink("RESULTS_PUBLISHED", "student", "/student/home")).toBe("/student/my-results");
     expect(notificationLink("LEAVE_DECIDED", "staff", "/staff/home")).toBe("/staff/leave");
+    expect(notificationLink("ABSENCE_REPORTED", "staff", "/staff/home")).toBe("/staff/attendance/absences");
+    expect(notificationLink("ABSENCE_ANSWERED", "parent", "/parent/home")).toBe("/parent/attendance");
   });
   it("keeps an admin in the school and year they are working in", () => {
     expect(notificationLink("LEAVE_REQUESTED", null, "/s/4/a/9/students/12")).toBe("/s/4/a/9/ops/hr?tab=leave");

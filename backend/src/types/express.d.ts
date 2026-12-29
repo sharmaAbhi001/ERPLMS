@@ -13,6 +13,7 @@ export type AuthUser = {
   isSuperAdmin: boolean;
   membershipType: "OWNER" | "STAFF" | null;
   memberSchoolId: number | null;
+  sessionId?: number;
 };
 
 export type AuthedRequest = Request & {

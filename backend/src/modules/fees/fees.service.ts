@@ -1,5 +1,6 @@
 ﻿import { z } from "zod";
-import type { ClassFeeLine, FeeFrequency, FeeLineType } from "../../generated/prisma";
+import type { Request } from "express";
+import type { ClassFeeLine, FeeFrequency, FeeLineType, Prisma } from "../../generated/prisma";
 import { prisma } from "../../infrastructure/prisma/prisma.client";
 import { AppError } from "../../common/AppError";
 import { writeAuditLog } from "../../common/audit";
@@ -31,7 +32,8 @@ import { isPortalActor } from "../../common/rbac";
 function feeEnrollmentWhere(scope: SectionScope, academicYearId: number) {
   return { academicYearId, ...sectionWhere(scope) };
 }
-import { feesRepository, type DbClient } from "./fees.repository";
+import { SafeResend, saveOnce } from "../../common/idempotency";
+import { feesRepository, type DbClient, type FeesRepository } from "./fees.repository";
 import {
   CACHE_TTL,
   cacheGetOrSet,
@@ -87,6 +89,43 @@ export const feeSettingsPatchSchema = z.object({
 
 function money(n: number | string | { toString(): string }): number {
   return Math.round(Number(n) * 100) / 100;
+}
+
+const PAYMENT_PARTS = {
+  allocations: {
+    include: {
+      feeDue: {
+        select: { periodKey: true, feeLineType: true, amountDue: true, amountPaid: true, status: true, classFeeLine: { select: { label: true } } },
+      },
+    },
+  },
+} satisfies Prisma.FeePaymentInclude;
+type EnrollmentFull = NonNullable<Awaited<ReturnType<FeesRepository["findEnrollment"]>>>;
+
+function paymentReply<Row extends { studentName: string; sectionName: string; totals: { outstanding: number } }>(
+  enrollment: EnrollmentFull,
+  payment: Prisma.FeePaymentGetPayload<{ include: typeof PAYMENT_PARTS }>,
+  boardRow: Row,
+) {
+  return {
+    payment,
+    appliedAmount: money(money(payment.amount) - money(payment.unappliedAmount)),
+    unappliedAmount: money(payment.unappliedAmount),
+    allocations: payment.allocations.map((a) => ({
+      feeDueId: a.feeDueId,
+      amount: money(a.amount),
+      periodKey: a.feeDue.periodKey,
+      feeLineType: a.feeDue.feeLineType,
+      label: formatAllocationLabel(a.feeDue.feeLineType, a.feeDue.periodKey, a.feeDue.classFeeLine?.label),
+    })),
+    studentName: boardRow.studentName,
+    rollNumber: enrollment.rollNumber,
+    className: enrollment.class.className,
+    sectionName: boardRow.sectionName,
+    ...schoolPrintMeta(enrollment.school),
+    outstandingAfter: boardRow.totals.outstanding,
+    boardRow,
+  };
 }
 
 function dueStatus(amountDue: number, amountPaid: number, concession = 0) {
@@ -797,12 +836,30 @@ export class FeesService {
   // Auto-pay order: year-level (Annual, then one-time Other), then each month
   // oldest-first (that month's Other then Tuition). Exam is never auto-allocated.
 
-  async recordPayment(user: AuthUser, input: unknown, examOnly = false) {
+  async recordPayment(user: AuthUser, input: unknown, examOnly = false, req?: Request) {
     const body = examOnly
       ? examPaymentSchema.parse(input)
       : paymentSchema.parse(input);
     await assertSchoolAccess(user, body.schoolId);
-    return this.postPayment(body, examOnly, { collectedByUserId: user.id, actorId: user.id });
+    // A payment that waited on a device says when the money was taken; a wrong clock must not book it in the future.
+    if (body.paidAt && body.paidAt.getTime() > Date.now()) body.paidAt = new Date();
+    // The time is only known on a late try, so it is not part of "the same payment".
+    const safe = req ? SafeResend.from(req, "FEE_PAYMENT", { ...body, paidAt: undefined, examOnly }) : null;
+    const { value } = await saveOnce(
+      safe,
+      () => this.postPayment(body, examOnly, { collectedByUserId: user.id, actorId: user.id, safe }),
+      (id) => this.paymentAgain(id),
+    );
+    return value;
+  }
+
+  /** The reply for a payment that an earlier try already booked. Nothing is booked or sent again. */
+  private async paymentAgain(paymentId: number): ReturnType<FeesService["postPayment"]> {
+    const payment = await prisma.feePayment.findUniqueOrThrow({ where: { id: paymentId }, include: PAYMENT_PARTS });
+    const enrollment = await this.repository.findEnrollment(payment.studentEnrollmentId);
+    if (!enrollment) throw new AppError("Enrollment not found", 404);
+    const boardRow = await this.boardRowOf(enrollment);
+    return paymentReply(enrollment, payment, boardRow);
   }
 
   /** What is still open, split the way payments are: exam fees are never paid with the rest. */
@@ -856,7 +913,7 @@ export class FeesService {
   private async postPayment(
     body: z.infer<typeof paymentSchema>,
     examOnly: boolean,
-    by: { collectedByUserId: number | null; actorId: number | null; online?: { id: number; providerPaymentId: string } },
+    by: { collectedByUserId: number | null; actorId: number | null; online?: { id: number; providerPaymentId: string }; safe?: SafeResend | null },
   ) {
     const enrollment = await this.repository.findEnrollment(body.studentEnrollmentId);
     if (!enrollment || enrollment.schoolId !== body.schoolId) {
@@ -878,6 +935,7 @@ export class FeesService {
     }> = [];
 
     const result = await prisma.$transaction(async (tx) => {
+      await by.safe?.claim(tx);
       if (by.online) {
         const claimed = await tx.onlineFeePayment.updateMany({
           where: { id: by.online.id, status: "CREATED" },
@@ -961,53 +1019,21 @@ export class FeesService {
             })),
           },
         },
-        include: {
-          allocations: {
-            include: {
-              feeDue: {
-                select: {
-                  periodKey: true,
-                  feeLineType: true,
-                  amountDue: true,
-                  amountPaid: true,
-                  status: true,
-                  classFeeLine: { select: { label: true } },
-                },
-              },
-            },
-          },
-        },
+        include: PAYMENT_PARTS,
       });
       if (by.online) await tx.onlineFeePayment.update({ where: { id: by.online.id }, data: { feePaymentId: payment.id } });
+      await by.safe?.finish(tx, payment.id);
       return payment;
     });
 
-    const year = enrollment.academicYear;
-    const months = monthsInRange(year.startDate, year.endDate).map((d) => ({
-      periodKey: monthPeriodKey(d),
-      label: d.toLocaleString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" }),
-    }));
-    const duesAfter = await this.repository.listDuesForEnrollment(enrollment.id);
-    const mapped = mapDuesToBoardRow(duesAfter, months);
-    const boardRow = {
-      enrollmentId: enrollment.id,
-      studentId: enrollment.student.id,
-      studentName: `${enrollment.student.firstName} ${enrollment.student.lastName}`,
-      rollNumber: enrollment.rollNumber,
-      sectionId: enrollment.section?.id ?? enrollment.sectionId,
-      sectionName: enrollment.section?.sectionName ?? "",
-      hasAssignment: true,
-      ...mapped,
-    };
-
-    const print = schoolPrintMeta(enrollment.school);
+    const boardRow = await this.boardRowOf(enrollment);
 
     await invalidateSchoolDashboards({
       schoolId: body.schoolId,
       academicYearId: enrollment.academicYearId,
       organizationId: enrollment.school.organizationId,
     });
-    const outstanding = mapped.totals.outstanding;
+    const outstanding = boardRow.totals.outstanding;
     await notifyFamilies([enrollment.student.id], body.schoolId, "PAYMENT_RECEIVED", (name) => ({
       title: `${inr(money(body.amount))} fee payment received for ${name}`,
       body: `Receipt ${result.receiptNumber}. ${outstanding > 0 ? `Still to pay this year: ${inr(outstanding)}.` : "Nothing left to pay this year."}`,
@@ -1036,18 +1062,27 @@ export class FeesService {
       },
     });
 
+    return paymentReply(enrollment, result, boardRow);
+  }
+
+  /** The student's line on the fee board as it stands now. */
+  private async boardRowOf(enrollment: EnrollmentFull) {
+    const year = enrollment.academicYear;
+    const months = monthsInRange(year.startDate, year.endDate).map((d) => ({
+      periodKey: monthPeriodKey(d),
+      label: d.toLocaleString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" }),
+    }));
+    const duesAfter = await this.repository.listDuesForEnrollment(enrollment.id);
+    const mapped = mapDuesToBoardRow(duesAfter, months);
     return {
-      payment: result,
-      appliedAmount: money(body.amount - remaining),
-      unappliedAmount: remaining,
-      allocations,
-      studentName: boardRow.studentName,
+      enrollmentId: enrollment.id,
+      studentId: enrollment.student.id,
+      studentName: `${enrollment.student.firstName} ${enrollment.student.lastName}`,
       rollNumber: enrollment.rollNumber,
-      className: enrollment.class.className,
-      sectionName: boardRow.sectionName,
-      ...print,
-      outstandingAfter: mapped.totals.outstanding,
-      boardRow,
+      sectionId: enrollment.section?.id ?? enrollment.sectionId,
+      sectionName: enrollment.section?.sectionName ?? "",
+      hasAssignment: true,
+      ...mapped,
     };
   }
 

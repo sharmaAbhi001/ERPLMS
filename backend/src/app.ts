@@ -4,7 +4,7 @@ import helmet from "helmet";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
 import { config } from "./config";
-import { errorHandler, notFoundHandler } from "./common";
+import { errorHandler, notFoundHandler, sessionRateLimit } from "./common";
 import { apiRouter } from "./routes";
 
 export const createApp = () => {
@@ -16,6 +16,7 @@ export const createApp = () => {
     cors({
       origin: config.corsOrigin,
       credentials: true,
+      exposedHeaders: ["Retry-After"],
     }),
   );
   app.use(
@@ -44,7 +45,7 @@ export const createApp = () => {
     });
   });
 
-  app.use("/api", apiRouter);
+  app.use("/api", sessionRateLimit(), apiRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

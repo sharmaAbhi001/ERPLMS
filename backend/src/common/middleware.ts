@@ -36,6 +36,7 @@ export function authenticate(req: import("express").Request, _res: Response, nex
         payload.accessLevel === "PLATFORM",
       membershipType: null,
       memberSchoolId: payload.schoolId,
+      sessionId: payload.sid,
     };
     req.user = user;
     return next();

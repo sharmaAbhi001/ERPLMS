@@ -6,6 +6,7 @@ import { ChildPicker, useChild } from "@/components/portal/child";
 import { alertsOf, dayText, type Today } from "@/lib/family";
 import { formatINR } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
+import { useSay } from "@/lib/words";
 import { isNow, timeOf, todayKey, useMyTimetable } from "@/pages/me/MyTimetablePage";
 import type { SessionCtx } from "@/pages/session/session-ctx";
 
@@ -29,6 +30,7 @@ export function FamilyHomePage() {
 
 function ChildDay({ studentId, yearId, parent }: { studentId: number; yearId: number; parent: boolean }) {
   const { t, i18n } = useTranslation();
+  const w = useSay();
   const { data, error, retry, loading } = useApi<Today | null>(`/portal/day?studentId=${studentId}&academicYearId=${yearId}`);
   const week = useMyTimetable(yearId, parent ? studentId : null);
   if (error) return <LoadError what={t("family.thisPage")} onRetry={retry} />;
@@ -72,6 +74,7 @@ function ChildDay({ studentId, yearId, parent }: { studentId: number; yearId: nu
             ))}
           </ul>
         ) : null}
+        {parent ? <More to="../attendance?tell=1">{w("Tell the school about an absence")}</More> : null}
       </SectionCard>
 
       </div>

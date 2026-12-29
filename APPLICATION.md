@@ -99,7 +99,7 @@ The Super Admin can switch one module on or off for one school.
 | Students | Admission with parent login, directory, promotion, one-student page, documents | `/students`, `/documents` |
 | Parents | Accounts, several children per parent | `/parents` |
 | Teachers and staff | Teachers grouped by subject, class and subject assignment, staff directory | `/teachers`, `/staff` |
-| Attendance | Daily register per section with lock; families are told about an absence | `/attendance` |
+| Attendance | Daily register per section with lock; families are told about an absence; parents report absences and the school answers; saved on the device when the internet is down | `/attendance` |
 | Timetable | Periods, builder, teacher clash check | `/timetable` |
 | Fees | Class fee plans, monthly dues, part payments, receipts, refunds, concessions, late fees, discounts, online payment, reports, overdue reminders | `/fees`, `/payments` (Razorpay) |
 | Exams | Exams, papers, marks entry, publishing, report cards, board results | `/exams` |
@@ -143,7 +143,7 @@ No SMS, WhatsApp or email is sent for these. Email is used only for password res
 | Starting roles | `backend/prisma/role-templates.ts` |
 | Plans and modules | `backend/src/common/entitlements.ts` |
 | Messages, activity record, events | `backend/src/common/notify.ts`, `audit.ts` and `activity.ts`, `events.ts` |
-| Tables (104) | `backend/prisma/schema.prisma` |
+| Tables (106) | `backend/prisma/schema.prisma` |
 
 ## 9. Running and testing
 
@@ -177,6 +177,6 @@ Nearly everything left in phases 2 to 5 needs new database tables.
 - Razorpay has been tested only with a stand-in. Try it with test keys before taking real money. Refunds in the app do not send money back through Razorpay.
 - Uploaded files are on the server's own disk (`UPLOAD_DIR`), so they need their own backup.
 - Hindi covers sign in and the parent and student portals. About 40 staff, owner and Super Admin screens are English only (`ACCESSIBILITY.md`).
-- Parents cannot report an absence or ask for leave yet; it needs a new table.
+- Without internet, attendance and fees can be saved only if the page is already open; the app cannot be opened from nothing.
 - A student can take a quiz as often as they like; there is no limit to set.
 - A signed-out device can keep working until its 15-minute token ends.

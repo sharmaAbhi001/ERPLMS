@@ -5,7 +5,7 @@ export const testDbUrl = process.env.TEST_DATABASE_URL ?? "";
 export const isLocalDb = /@(127\.0\.0\.1|localhost)[:/]/.test(testDbUrl);
 
 type Prisma = typeof import("../src/infrastructure/prisma/prisma.client").prisma;
-type Who = { id: number; permissions?: string[]; roles?: string[]; level?: string; superAdmin?: boolean };
+type Who = { id: number; permissions?: string[]; roles?: string[]; level?: string; superAdmin?: boolean; sid?: number };
 
 const address = { phoneNumber: "0", address: "-", city: "-", state: "-", zipCode: "-", country: "-" };
 const guardian = { fatherName: "-", motherName: "-", guardianName: "-", guardianPhoneNumber: "-", guardianEmail: "-", guardianAddress: "-", guardianCity: "-", guardianState: "-", guardianZipCode: "-", guardianCountry: "-" };
@@ -38,12 +38,12 @@ export async function openSchool(env: Record<string, string> = {}) {
     return prisma.studentEnrollment.create({ data: { rollNumber: o.roll ?? `R${n}`, admissionDate: year.startDate, studentId: student.id, academicYearId: year.id, schoolId: school.id, ...at }, include: { student: true } });
   };
   const token = (w: Who) =>
-    jwt.signAccessToken({ sub: w.id, emailId: "t@t.test", accessLevel: (w.level ?? "SCHOOL") as never, organizationId: org.id, schoolId: school.id, academicYearId: year.id, roleCodes: w.roles ?? ["SCHOOL_ADMIN"], permissions: w.permissions ?? [] });
-  const call = async (w: Who, method: string, path: string, body?: unknown) => {
+    jwt.signAccessToken({ sub: w.id, emailId: "t@t.test", accessLevel: (w.level ?? "SCHOOL") as never, organizationId: org.id, schoolId: school.id, academicYearId: year.id, roleCodes: w.roles ?? ["SCHOOL_ADMIN"], permissions: w.permissions ?? [], sid: w.sid });
+  const call = async (w: Who, method: string, path: string, body?: unknown, extra: Record<string, string> = {}) => {
     const form = body instanceof FormData;
-    const res = await fetch(`${base}${path}`, { method, headers: { authorization: `Bearer ${token(w)}`, ...(form ? {} : { "content-type": "application/json" }) }, body: form ? body : body ? JSON.stringify(body) : undefined });
+    const res = await fetch(`${base}${path}`, { method, headers: { authorization: `Bearer ${token(w)}`, ...(form ? {} : { "content-type": "application/json" }), ...extra }, body: form ? body : body ? JSON.stringify(body) : undefined });
     const json = (await res.json().catch(() => ({}))) as { data?: any; message?: string };
-    return { status: res.status, data: json.data, message: json.message };
+    return { status: res.status, data: json.data, message: json.message, headers: res.headers };
   };
   const close = async () => {
     await prisma.auditLog.deleteMany({ where: { organizationId: org.id } });

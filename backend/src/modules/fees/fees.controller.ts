@@ -134,12 +134,12 @@ export class FeesController {
   };
 
   recordPayment = async (req: Request, res: Response) => {
-    const data = await this.service.recordPayment(req.user!, req.body, false);
+    const data = await this.service.recordPayment(req.user!, req.body, false, req);
     return sendSuccess(res, data, "Payment recorded", 201);
   };
 
   recordExamPayment = async (req: Request, res: Response) => {
-    const data = await this.service.recordPayment(req.user!, req.body, true);
+    const data = await this.service.recordPayment(req.user!, req.body, true, req);
     return sendSuccess(res, data, "Exam payment recorded", 201);
   };
 

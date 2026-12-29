@@ -12,6 +12,8 @@ export type AccessTokenPayload = {
   academicYearId: number | null;
   roleCodes: string[];
   permissions: string[];
+  /** The sign-in this token belongs to. Older tokens have none. */
+  sid?: number;
 };
 
 export function signAccessToken(payload: AccessTokenPayload): string {

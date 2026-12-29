@@ -1,6 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
 import { AppError } from "./AppError";
-import { redisIncr } from "../infrastructure/redis/redis.client";
 
 type Bucket = { count: number; resetAt: number };
 
@@ -29,34 +28,6 @@ export function loginRateLimit() {
     max: 20,
     key: (req) => `login:${req.ip}:${String(req.body?.email ?? "").toLowerCase()}`,
   });
-}
-
-const REFRESH_WINDOW_MS = 15 * 60 * 1000;
-/**
- * Counted per internet address, and a whole school usually shares one. Every page
- * reload asks for a refresh, so this must fit hundreds of people at the same time.
- * Refresh tokens are long random values, so a low cap adds no protection.
- */
-const REFRESH_MAX = 3000;
-
-export function refreshRateLimit() {
-  const memoryFallback = rateLimit({
-    windowMs: REFRESH_WINDOW_MS,
-    max: REFRESH_MAX,
-    key: (req) => `refresh:${req.ip}`,
-  });
-
-  return async (req: Request, res: Response, next: NextFunction) => {
-    const ip = req.ip ?? "unknown";
-    const count = await redisIncr(`rl:refresh:${ip}`, Math.ceil(REFRESH_WINDOW_MS / 1000));
-    if (count === null) {
-      return memoryFallback(req, res, next);
-    }
-    if (count > REFRESH_MAX) {
-      return next(new AppError("Too many requests. Try again shortly.", 429));
-    }
-    next();
-  };
 }
 
 /**

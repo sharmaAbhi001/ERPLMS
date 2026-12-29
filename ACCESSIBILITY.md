@@ -32,12 +32,12 @@ The student portal was also checked in dark mode on a very narrow phone (320 pix
 |---|---|---|
 | Every page | Tab title and spoken name for each page, "Skip to page" link, correct language for screen readers, no text under 12 px | Try with a real screen reader (NVDA on Windows, TalkBack on Android) |
 | Sign in, forgot password | Hindi, and a language button that anyone can find | Sign in with a phone number and code. Many parents have no email. Needs an SMS provider |
-| Staying signed in | Reloading was limited to 30 times in 15 minutes for one internet address, so a whole school could be signed out. Now 3,000 | |
+| Staying signed in | Reloading was limited to 30 times in 15 minutes for one internet address, so a whole school could be signed out. Now each sign-in has its own limit, and a weak connection never signs anyone out | |
 | Parent and student portals | Fully in Hindi and English | School names, notices and subjects stay in the language the school typed |
 | Student admission, library desk, move to next year | Every field has a name; errors are read out with the field | Hindi. Admission is long: split it into steps and save a draft |
 | Timetable, results, fees | Readable colours; wide tables scroll with the keyboard | Hindi for the staff pages |
 | Payroll, library, leave | Rows open with the keyboard, not only the mouse | Hindi |
-| Attendance taking | Passed the checker | Hindi, and marking when the internet is down |
+| Attendance taking | Passed the checker | Hindi for the older labels. Marking without internet works when the page is already open |
 | Notices | Class notices go only to that class | Hindi and English versions of one notice, and read-aloud |
 | Documents | Clear names on download buttons | Tell schools to upload readable files, not only photos of paper |
 | Lessons | Text lessons read well | Captions when videos are added |

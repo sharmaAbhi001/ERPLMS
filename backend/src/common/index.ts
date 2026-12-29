@@ -26,11 +26,12 @@ export { emitDomainEvent } from "./events";
 export { notifyFamilies, notifyUsers, usersWithPermission, inr, plainDay } from "./notify";
 export {
   loginRateLimit,
-  refreshRateLimit,
   forgotPasswordRateLimit,
   otpVerifyRateLimit,
   rateLimit,
 } from "./rateLimit";
+export { sessionRateLimit } from "./token-bucket";
+export { SafeResend, saveOnce } from "./idempotency";
 export { requireModule, resolveEnabledModules, seedModuleCatalog, activateOrgPlan } from "./entitlements";
 export { assertOrgAccess, getUserOrgId, assertSchoolScope } from "./tenant";
 export {

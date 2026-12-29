@@ -76,7 +76,7 @@ export class AuthController {
   };
 
   setContext = async (req: Request, res: Response) => {
-    const result = await authService.setContext(req.user!.id, req.body, req.user!.organizationId);
+    const result = await authService.setContext(req.user!.id, req.body, req.user!.organizationId, req.user!.sessionId);
     return sendSuccess(res, result, "Context updated");
   };
 

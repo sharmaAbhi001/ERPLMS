@@ -152,18 +152,27 @@ export async function redisDelByPattern(pattern: string): Promise<boolean> {
   }
 }
 
-/** INCR with expire on first hit. Returns null if Redis is down/disabled. */
-export async function redisIncr(key: string, ttlSeconds: number): Promise<number | null> {
+/** Fills the bucket for the time gone by, then takes one token. All in one step, so servers can share it. */
+const TAKE_TOKEN = `
+local t = redis.call('TIME')
+local now = tonumber(t[1]) + tonumber(t[2]) / 1000000
+local capacity, rate = tonumber(ARGV[1]), tonumber(ARGV[2])
+local saved = redis.call('HMGET', KEYS[1], 'tokens', 'at')
+local tokens = math.min(capacity, (tonumber(saved[1]) or capacity) + math.max(0, now - (tonumber(saved[2]) or now)) * rate)
+local wait = 0
+if tokens >= 1 then tokens = tokens - 1 else wait = math.ceil((1 - tokens) / rate) end
+redis.call('HSET', KEYS[1], 'tokens', tostring(tokens), 'at', tostring(now))
+redis.call('EXPIRE', KEYS[1], math.ceil(capacity / rate) + 1)
+return wait`;
+
+/** Seconds to wait (0 = go on), or null if Redis is down/disabled. */
+export async function redisTakeToken(key: string, capacity: number, perSecond: number): Promise<number | null> {
   const client = await readyClient();
   if (!client) return null;
   try {
-    const count = await client.incr(key);
-    if (count === 1) {
-      await client.expire(key, Math.max(1, Math.floor(ttlSeconds)));
-    }
-    return count;
+    return Number(await client.eval(TAKE_TOKEN, 1, key, capacity, perSecond));
   } catch (err) {
-    logRedis(`INCR ${key} failed`, err);
+    logRedis(`token bucket ${key} failed`, err);
     return null;
   }
 }

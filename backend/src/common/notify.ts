@@ -7,6 +7,8 @@ export type NotificationType =
   | "PAYMENT_RECEIVED"
   | "FEE_REMINDER"
   | "RESULTS_PUBLISHED"
+  | "ABSENCE_REPORTED"
+  | "ABSENCE_ANSWERED"
   | "LEAVE_REQUESTED"
   | "LEAVE_DECIDED";
 

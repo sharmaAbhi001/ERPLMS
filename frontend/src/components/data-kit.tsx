@@ -6,6 +6,7 @@
  *   <TableCard toolbar={<SearchInput/>}> ...table... </TableCard>
  *   <FormDialog> ...fields... </FormDialog>
  */
+import { useSay } from "@/lib/words";
 import type { FormEvent, ReactNode } from "react";
 import { CircleAlert, Search, X, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -201,6 +202,7 @@ export function FormDialog({
   children: ReactNode;
   size?: "md" | "lg";
 }) {
+  const w = useSay();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={cn("max-h-[90svh] gap-0 overflow-hidden p-0", size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg")}>
@@ -215,7 +217,7 @@ export function FormDialog({
           </div>
           <DialogFooter className="m-0 border-t border-border bg-muted/40 px-6 py-4">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {w("Cancel")}
             </Button>
             <Button type="submit" disabled={saving}>
               {saving ? <Spinner data-icon="inline-start" /> : null}
