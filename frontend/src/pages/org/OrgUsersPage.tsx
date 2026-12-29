@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { apiGet, apiPost, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { PageHeader } from "@/components/page-header";
@@ -137,6 +138,11 @@ export function OrgUsersPage() {
       <PageHeader
         icon={PAGE_ICONS.users}
         title="People"
+        actions={
+          <Button variant="outline" nativeButton={false} render={<Link to="/org/staff" />}>
+            Staff and roles
+          </Button>
+        }
         description="Users in your organization. Search and page through results — not the full list at once."
       />
 

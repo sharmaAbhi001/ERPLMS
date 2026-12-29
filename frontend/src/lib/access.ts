@@ -36,6 +36,11 @@ export function canReachOrg(user: AuthUser | null): boolean {
   return user.permissions.includes("org.schools.read");
 }
 
+/** Organization owner, admin or staff: works across schools, so gets the organization portal. */
+export function managesAllSchools(user: AuthUser | null): boolean {
+  return Boolean(user && !user.isSuperAdmin && user.organizationId && !user.schoolId && user.permissions.includes("org.schools.read"));
+}
+
 /** Roles that run the school from the admin workspace (/s/:id/a/:y) rather than a portal. */
 const WORKSPACE_ROLES = ["ORG_OWNER", "ORG_ADMIN", "ORG_STAFF", "SCHOOL_ADMIN", "ACADEMIC_COORDINATOR", "ACCOUNTANT"];
 

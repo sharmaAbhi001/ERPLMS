@@ -20,6 +20,7 @@ import { organizationsRoutes } from "../modules/organizations";
 import { entitlementsRoutes } from "../modules/entitlements";
 import { billingRoutes } from "../modules/billing";
 import { dashboardRoutes } from "../modules/dashboard";
+import { orgReportsRoutes } from "../modules/org-reports";
 import { importsRoutes } from "../modules/imports";
 import { noticesRoutes } from "../modules/notices";
 import { lmsRoutes } from "../modules/lms";
@@ -57,6 +58,8 @@ apiRouter.use("/rbac", ...staffOnly, rbacRoutes);
 apiRouter.use("/plans", ...staffOnly, plansRoutes);
 apiRouter.use("/entitlements", entitlementsRoutes);
 apiRouter.use("/dashboard", ...staffOnly, dashboardRoutes);
+/** Read-only school comparison figures for the organization portal. */
+apiRouter.use("/org-reports", ...staffOnly, orgReportsRoutes);
 apiRouter.use("/schools", ...staffOnly, schoolsRoutes);
 apiRouter.use("/academics", ...staffOnly, academicsRoutes);
 apiRouter.use("/students", ...staffOnly, studentsRoutes);

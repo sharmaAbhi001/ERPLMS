@@ -1,8 +1,9 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { AppShell } from "@/components/app-shell";
+import { OrgShell } from "@/components/layouts/OrgShell";
 import { useAuth } from "@/lib/auth";
 import { iconForHref } from "@/lib/nav-icons";
-import { portalHome, portalOf } from "@/lib/access";
+import { managesAllSchools, portalHome, portalOf } from "@/lib/access";
 
 export function OrgLayout() {
   const { user, hasPermission } = useAuth();
@@ -53,6 +54,15 @@ export function OrgLayout() {
   const ownPortal = portalOf(user);
   if (ownPortal) return <Navigate to={portalHome(ownPortal)} replace />;
 
+  if (managesAllSchools(user)) {
+    return (
+      <OrgShell>
+        <Outlet />
+      </OrgShell>
+    );
+  }
+
+  // School admins and coordinators open their one school here in the standard workspace look.
   return (
     <AppShell
       brand={user?.organization?.name ?? "Organization"}

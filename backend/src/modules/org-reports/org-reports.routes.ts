@@ -1,0 +1,29 @@
+import type { Request, Response } from "express";
+import { Router } from "express";
+import { z } from "zod";
+import { asyncHandler, authenticate, requirePermission, sendSuccess } from "../../common";
+import { orgReportsService } from "./org-reports.service";
+
+const querySchema = z.object({
+  schoolId: z.coerce.number().int().positive().optional(),
+  year: z.string().trim().min(1).max(64).optional(),
+  organizationId: z.coerce.number().int().positive().optional(),
+});
+
+const router = Router();
+router.use(authenticate, requirePermission("org.schools.read"));
+
+router.get(
+  "/options",
+  asyncHandler(async (req: Request, res: Response) =>
+    sendSuccess(res, await orgReportsService.options(req.user!, querySchema.parse(req.query)), "Report options"),
+  ),
+);
+router.get(
+  "/overview",
+  asyncHandler(async (req: Request, res: Response) =>
+    sendSuccess(res, await orgReportsService.overview(req.user!, querySchema.parse(req.query)), "Organization overview"),
+  ),
+);
+
+export const orgReportsRoutes = router;

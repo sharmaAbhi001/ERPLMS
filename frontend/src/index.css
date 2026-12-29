@@ -2,10 +2,30 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/inter";
+@import "./styles/org-theme.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* Portal frame and card colours; values live in styles/<portal>-theme.css. */
+  --color-frame: var(--frame);
+  --color-frame-text: var(--frame-text);
+  --color-frame-label: var(--frame-label);
+  --color-frame-active: var(--frame-active);
+  --color-frame-active-text: var(--frame-active-text);
+  --color-frame-control: var(--frame-control);
+  --color-frame-control-border: var(--frame-control-border);
+  --color-frame-control-text: var(--frame-control-text);
+  --color-frame-logo: var(--frame-logo);
+  --color-frame-logo-text: var(--frame-logo-text);
+  --color-control: var(--control);
+  --color-control-border: var(--control-border);
+  --color-lead: var(--lead);
+  --color-lead-number: var(--lead-number);
+  --color-lead-text: var(--lead-text);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-neutral-foreground: var(--neutral-foreground);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useState, type FormEvent } from "react";
 import { apiGet, apiPost, apiPatch, ApiError, parseZodFieldErrors } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -196,6 +197,11 @@ export function OrgStaffPage() {
       <PageHeader
         icon={PAGE_ICONS.staff}
         title="Staff & roles"
+        actions={
+          <Button variant="outline" nativeButton={false} render={<Link to="/org/users" />}>
+            Everyone with a login
+          </Button>
+        }
         description="Org-wide or single-school scope. Roles come from org/school matrices (not global templates)."
       />
 

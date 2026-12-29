@@ -303,6 +303,62 @@ export async function resolveEnabledModules(input: {
   return Array.from(enabled);
 }
 
+/**
+ * `resolveEnabledModules` for many schools of one organization at once, with a fixed
+ * number of queries. Same precedence: school plan, then org plan, then overrides.
+ */
+export async function resolveModulesForSchools(
+  organizationId: number,
+  schoolIds: number[],
+): Promise<Map<number, Set<string>>> {
+  const now = new Date();
+  const active = { status: "ACTIVE" as const, expiresAt: { gte: now } };
+  const [schoolSubs, orgSub, overrides] = await Promise.all([
+    prisma.schoolSubscription.findMany({
+      where: { schoolId: { in: schoolIds }, ...active },
+      orderBy: { createdAt: "desc" },
+      select: { schoolId: true, planId: true },
+    }),
+    prisma.organizationSubscription.findFirst({
+      where: { organizationId, ...active },
+      orderBy: { createdAt: "desc" },
+      select: { planId: true },
+    }),
+    prisma.schoolModuleOverride.findMany({
+      where: { schoolId: { in: schoolIds } },
+      select: { schoolId: true, enabled: true, module: { select: { moduleCode: true } } },
+    }),
+  ]);
+
+  const planOf = new Map<number, number>();
+  for (const sub of schoolSubs) if (!planOf.has(sub.schoolId)) planOf.set(sub.schoolId, sub.planId);
+  if (orgSub) for (const id of schoolIds) if (!planOf.has(id)) planOf.set(id, orgSub.planId);
+
+  const planModules = await prisma.planModule.findMany({
+    where: { planId: { in: [...new Set(planOf.values())] }, module: { isActive: true } },
+    select: { planId: true, module: { select: { moduleCode: true } } },
+  });
+  const codesOfPlan = new Map<number, string[]>();
+  for (const pm of planModules) {
+    codesOfPlan.set(pm.planId, [...(codesOfPlan.get(pm.planId) ?? []), pm.module.moduleCode]);
+  }
+
+  const noPlan = config.isDev ? MODULE_CATALOG.map((m) => m.code) : (PLAN_MODULES.BASIC ?? []);
+  const result = new Map<number, Set<string>>();
+  for (const id of schoolIds) {
+    const planId = planOf.get(id);
+    result.set(id, new Set(planId === undefined ? noPlan : (codesOfPlan.get(planId) ?? [])));
+  }
+  for (const o of overrides) {
+    // Without a plan the single-school resolver ignores overrides too.
+    if (!planOf.has(o.schoolId)) continue;
+    const set = result.get(o.schoolId)!;
+    if (o.enabled) set.add(o.module.moduleCode);
+    else set.delete(o.module.moduleCode);
+  }
+  return result;
+}
+
 function toSchoolId(value: unknown): number | null {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? n : null;

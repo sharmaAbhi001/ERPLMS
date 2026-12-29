@@ -40,6 +40,8 @@ export const cacheKeys = {
       ? `${PREFIX}:school:${schoolId}:year:${yearId}:analytics`
       : `${PREFIX}:school:${schoolId}:analytics`,
   orgDashboard: (orgId: number) => `${PREFIX}:org:${orgId}:dashboard`,
+  orgReport: (orgId: number, name: string, schoolId?: number | null, year?: string) =>
+    `${PREFIX}:org:${orgId}:report:${name}:${schoolId ?? "all"}:${encodeURIComponent(year ?? "current")}`,
   platformDashboard: () => `${PREFIX}:platform:dashboard`,
 };
 
