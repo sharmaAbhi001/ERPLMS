@@ -16,7 +16,7 @@ What was changed, for which feature. Newest first. Everything is on the `main` b
 - **Where:** `deploy/`, `backend/Dockerfile`, `frontend/Dockerfile`
 
 ### Automatic tests and releases
-- **What:** GitHub tests every push. A push to `main` is also built, stored in ECR and started on the server through SSM, once this is switched on. A version that does not become healthy is replaced by the one before it. No AWS keys are saved in GitHub.
+- **What:** GitHub tests every push. A push to `main` is also built, stored in ECR and started on the server through SSM, once this is switched on. A version that does not become healthy is replaced by the one before it. No AWS keys are saved in GitHub. For now it is switched off and runs only by hand.
 - **Where:** `.github/workflows/release.yml`, `deploy/aws-setup.yml`, `deploy/release.sh`, `deploy/send-release.sh`, `deploy/server-setup.sh`
 
 ### A new, empty database can be built

@@ -47,7 +47,8 @@ Do this once, in the region Mumbai (`ap-south-1`):
    - Secret `AWS_ROLE_ARN`: the value from step 1
    - Variable `DEPLOY`: `on`
    - Variable `SERVER_ARCH`: `arm64`, only for a `t4g` server
-6. **First release.** Actions > Test and release > Run workflow, on `main`.
+6. **Switch on the automatic runs.** In `.github/workflows/release.yml`, remove the `#` marks under `on:`. Until then it runs only by hand. Merge `dev` into `main`.
+7. **First release.** Actions > Test and release > Run workflow, on `main`.
 
 Work on `dev` as usual: it is tested, not released. Merging into `main` releases it.
 

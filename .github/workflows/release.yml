@@ -1,12 +1,13 @@
-# Every push is tested. A push to main is also released, once the variable DEPLOY is "on".
+# Switched off for now: it runs only by hand (Actions > Run workflow).
+# To test every push, and release main when the variable DEPLOY is "on", remove the # marks under "on:".
 # Setup steps: deploy/README.md. This repository is public, and so are these logs.
 name: Test and release
 
 on:
-  push:
-    branches: [main, dev]
-  pull_request:
   workflow_dispatch:
+  # push:
+  #   branches: [main, dev]
+  # pull_request:
 
 permissions:
   contents: read
