@@ -1,0 +1,84 @@
+# Every push is tested. A push to main is also released, once the variable DEPLOY is "on".
+# Setup steps: deploy/README.md. This repository is public, and so are these logs.
+name: Test and release
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults: { run: { working-directory: backend } }
+    services:
+      db:
+        image: postgres:18-alpine
+        env: { POSTGRES_PASSWORD: test, POSTGRES_DB: erplms_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -h 127.0.0.1" --health-interval 2s --health-retries 30
+    env:
+      DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/erplms_test
+      SUPER_ADMIN_EMAIL: check@example.com
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: backend/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: npx prisma generate
+      - run: npx tsc --noEmit
+      - run: npx tsx prisma/prepare-db.ts
+      - run: npx tsx prisma/seed-org-test.ts
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: ${{ env.DATABASE_URL }}
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  release:
+    needs: [backend, frontend]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DEPLOY == 'on'
+    # The variable SERVER_ARCH is "arm64" for t4g servers. Leave it out for t3.
+    runs-on: ${{ vars.SERVER_ARCH == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    concurrency: { group: release, cancel-in-progress: false }
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-south-1
+          mask-aws-account-id: true
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and store the images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          docker build -t "$REGISTRY/erplms-web:$GITHUB_SHA" frontend
+          docker build -t "$REGISTRY/erplms-api:$GITHUB_SHA" backend
+          docker push -q "$REGISTRY/erplms-web:$GITHUB_SHA"
+          docker push -q "$REGISTRY/erplms-api:$GITHUB_SHA"
+      - name: Start the new version on the server
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: sh deploy/send-release.sh "$REGISTRY" "$GITHUB_SHA"

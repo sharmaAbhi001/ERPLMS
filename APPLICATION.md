@@ -177,7 +177,7 @@ Nearly everything left in phases 2 to 5 needs new database tables.
 - `SUPER_ADMIN_PASSWORD` falls back to a known default on a developer's PC. In production the API refuses to start with it.
 - There are two kinds of Razorpay account: the platform's own for subscriptions (Super Admin, Billing) and one per school for fees (owner, school page).
 - Razorpay has been tested only with a stand-in. Try it with test keys before taking real money. Refunds in the app do not send money back through Razorpay.
-- Uploaded files are on the server's own disk (`UPLOAD_DIR`), so they need their own backup. The setup in `deploy/` includes them in the daily one.
+- Uploaded files are on the server's own disk (`UPLOAD_DIR`), so they need their own backup. The setup in `deploy/` includes them in its daily backup, when that is switched on.
 - Hindi covers sign in and the parent and student portals. About 40 staff, owner and Super Admin screens are English only (`ACCESSIBILITY.md`).
 - Without internet, attendance and fees can be saved only if the page is already open; the app cannot be opened from nothing.
 - A student can take a quiz as often as they like; there is no limit to set.

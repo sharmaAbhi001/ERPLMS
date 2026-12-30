@@ -9,42 +9,78 @@ One setup, used in two ways:
 | Data | One database, separated by school | Only theirs, on their server |
 | How to start | The steps below | The same steps, on their server, with their web address |
 
-Everything runs on that one server: website, API, PostgreSQL, Redis and a daily backup. Only the website can be reached from outside.
+Everything runs on that one server, in 4 containers. Nothing outside it is needed.
 
-## What you need
+| Container | Work | Open to the internet |
+|---|---|---|
+| `web` | Website and HTTPS | Yes |
+| `api` | The server. At start it builds or updates the database by itself | Only through `web` |
+| `db` | PostgreSQL | No |
+| `redis` | Cache | No |
 
-- Ubuntu 24.04 with **2 GB of memory** or more and a 20 GB disk. On AWS: `t4g.small`, region Mumbai (`ap-south-1`).
-- Ports open to everyone: **80** and **443**. Port **22** only for your own address. Nothing else.
-- A fixed address (on AWS an *Elastic IP*), and a web name that points to it. Sign-in needs HTTPS, so a bare number will not work. For testing, a free name from duckdns.org is enough.
+A fifth container, `backup`, makes a backup every day. It is **off** at first, which is fine for a demo. Turn it on before real school data goes in: write `COMPOSE_PROFILES=backup` in `.env`, then `docker compose up -d --build`.
 
-## Start
+## Way 1: AWS, with automatic releases
 
-```bash
-# 1. Docker
-curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker $USER    # then sign out of the server and in again
-
-# 2. Spare memory on disk, because building needs more than running (2 GB servers)
-sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
-echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
-
-# 3. The app
-git clone https://github.com/sharmaAbhi001/ERPLMS.git && cd ERPLMS/deploy
-sh new-env.sh school.example.com you@example.com
-COMPOSE_PARALLEL_LIMIT=1 docker compose build
-docker compose up -d
+```text
+push to main -> GitHub tests it -> GitHub builds 2 images -> ECR keeps them -> SSM tells the server to start them
 ```
 
-Open the address and sign in with `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` from `deploy/.env`. Change that password in the app. Keep a copy of `.env` away from the server.
+PostgreSQL and Redis are ready-made images, so only `web` and `api` are built. The server never builds anything. If a new version does not become healthy, the server goes back to the one before. There are no AWS keys in GitHub, and no open SSH port.
 
-## Everyday commands (in `deploy/`)
+Do this once, in the region Mumbai (`ap-south-1`):
+
+1. **Rights and image storage.** CloudFormation > Create stack > Upload a template: `deploy/aws-setup.yml`. Name it `erplms`. Tick the box about IAM names. When it is finished, copy `ReleaseRoleArn` from the Outputs tab.
+2. **Server.** EC2 > Launch instance:
+   - Ubuntu Server 24.04, `t3.small` (x86) or `t4g.small` (Arm), 20 GB `gp3`
+   - Key pair: *Proceed without a key pair*
+   - Network: allow HTTP and HTTPS from the internet. Do **not** allow SSH.
+   - Advanced details > IAM instance profile: `erplms-server`
+   - Add a tag: key `App`, value `erplms`
+3. **Address.** Give the server an Elastic IP and point your web name to it. A free name from duckdns.org is enough for a test.
+4. **Get the server ready.** EC2 > the server > Connect > Session Manager, then:
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/sharmaAbhi001/ERPLMS/main/deploy/server-setup.sh -o /tmp/setup.sh
+   sudo sh /tmp/setup.sh school.example.com you@example.com
+   ```
+5. **GitHub.** Repository > Settings > Secrets and variables > Actions:
+   - Secret `AWS_ROLE_ARN`: the value from step 1
+   - Variable `DEPLOY`: `on`
+   - Variable `SERVER_ARCH`: `arm64`, only for a `t4g` server
+6. **First release.** Actions > Test and release > Run workflow, on `main`.
+
+Work on `dev` as usual: it is tested, not released. Merging into `main` releases it.
+
+A new version may change the database. Going back starts the older program again, but does not undo a change to the database.
+
+## Way 2: any other server, by hand
+
+For a school's own server outside AWS. Ubuntu 24.04, 2 GB of memory, ports 80 and 443 open, and a web name that points to it.
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+sudo git clone https://github.com/sharmaAbhi001/ERPLMS.git /opt/erplms && cd /opt/erplms/deploy
+sudo sh new-env.sh school.example.com you@example.com
+sudo env COMPOSE_PARALLEL_LIMIT=1 docker compose build
+sudo docker compose up -d
+```
+
+## First sign-in
+
+`sudo grep SUPER_ADMIN /opt/erplms/deploy/.env` shows the email and password. Change that password in the app, and keep a copy of `.env` away from the server.
+
+## Everyday commands
+
+In `/opt/erplms/deploy`, with `sudo` in front.
 
 | To do | Command |
 |---|---|
 | See if all is well | `docker compose ps` |
 | Read the API log | `docker compose logs --tail 100 api` |
-| New version | `git pull`, then `docker compose exec backup backup now`, then `COMPOSE_PARALLEL_LIMIT=1 docker compose build && docker compose up -d` |
-| Back up now | `docker compose exec backup backup now` |
+| New version (Way 2 only) | `docker compose exec backup backup now` (if backups are on), `git pull`, then `COMPOSE_PARALLEL_LIMIT=1 docker compose build && docker compose up -d` |
+| Back up now (this and the next two need backups on) | `docker compose exec backup backup now` |
 | List the backups | `docker compose exec backup backup list` |
 | Prove a backup opens | `docker compose exec backup backup check` |
 | Free disk from old builds | `docker image prune` |

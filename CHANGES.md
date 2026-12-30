@@ -11,9 +11,13 @@ What was changed, for which feature. Newest first. Everything is on the `main` b
 **Database:** no change to any table.
 
 ### One setup for the shared cloud and for a school's own server
-- **What:** the whole app starts on one server with Docker: website with automatic HTTPS, API, PostgreSQL 18, Redis and a daily backup. Only the website can be reached from outside. The steps are in `deploy/README.md`.
+- **What:** the whole app starts on one server with Docker: 4 containers: website with automatic HTTPS, API, PostgreSQL 18 and Redis. A daily backup is a fifth one, off until it is switched on. Only the website can be reached from outside. The steps are in `deploy/README.md`.
 - **Backups:** one a day, 7 kept, with commands to check one and to go back to one. Going back keeps the present data too. A copy to S3 can be turned on.
 - **Where:** `deploy/`, `backend/Dockerfile`, `frontend/Dockerfile`
+
+### Automatic tests and releases
+- **What:** GitHub tests every push. A push to `main` is also built, stored in ECR and started on the server through SSM, once this is switched on. A version that does not become healthy is replaced by the one before it. No AWS keys are saved in GitHub.
+- **Where:** `.github/workflows/release.yml`, `deploy/aws-setup.yml`, `deploy/release.sh`, `deploy/send-release.sh`, `deploy/server-setup.sh`
 
 ### A new, empty database can be built
 - **What:** the migrations could not build an empty database: two start with a hidden character, and many tables were once added without a migration. An empty database now gets the whole structure in one step, and later migrations run as usual. A database already in use is only given its new migrations.
