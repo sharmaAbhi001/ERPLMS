@@ -8,7 +8,7 @@ What was changed, for which feature. Newest first. Everything is on the `main` b
 
 ## 29 December 2026, fourth part: absence reports, weak internet, fair limits
 
-**Database:** 2 new tables, `AbsenceReport` and `IdempotencyKey` (migration `20261229200000_absence_and_safe_resend`). No existing table is altered. **Not yet added to the live database.** Until it is, absence reports show as empty, and attendance and fees cannot be saved with the new pages: they wait on the device.
+**Database:** 2 new tables, `AbsenceReport` and `IdempotencyKey` (migration `20261229200000_absence_and_safe_resend`). No existing table is altered. Added to the live database on 30 December 2026.
 
 ### Parents tell the school about an absence
 - **What:** a parent sends the days and the reason. The class teacher (or the office, if there is none) gets a message and allows it or says why not. Allowed days are already set to Leave when attendance is taken, and days already marked Absent become Leave, except in a locked register.
