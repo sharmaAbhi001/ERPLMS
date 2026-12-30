@@ -1,0 +1,148 @@
+# The whole app on one server: website, API, database, cache and backups.
+# Used for the shared cloud version and for a school with its own server. See README.md.
+name: erplms-prod
+
+x-common: &common
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+x-app-env: &app-env
+  NODE_ENV: production
+  DATABASE_URL: postgresql://erplms:${POSTGRES_PASSWORD:?}@db:5432/erplms?schema=public
+  REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379
+  CORS_ORIGIN: ${SITE_ADDRESS:?}
+  FRONTEND_URL: ${SITE_ADDRESS:?}
+  UPLOAD_DIR: /data/uploads
+  PORT: 3000
+
+services:
+  web:
+    <<: *common
+    build: ../frontend
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    networks: [front]
+    mem_limit: 128m
+    depends_on:
+      api: { condition: service_healthy }
+
+  api:
+    <<: *common
+    build: { context: ../backend, target: api }
+    env_file: .env
+    environment:
+      <<: *app-env
+      NODE_OPTIONS: --max-old-space-size=448
+    volumes:
+      - uploads:/data/uploads
+    networks: [front, data]
+    mem_limit: 640m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+    depends_on:
+      setup: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  # Runs once at each start: builds or updates the database, then stops.
+  setup:
+    <<: *common
+    restart: "no"
+    build: { context: ../backend, target: setup }
+    env_file: .env
+    environment: *app-env
+    networks: [data]
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    <<: *common
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: erplms
+      POSTGRES_DB: erplms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    # Sized for a server with 2 GB of memory. On a bigger one, raise DB_CACHE to a quarter of it.
+    command:
+      - postgres
+      - -cshared_buffers=${DB_CACHE:-256MB}
+      - -ceffective_cache_size=${DB_CACHE_TOTAL:-1GB}
+      - -cwork_mem=8MB
+      - -cmax_connections=50
+      - -crandom_page_cost=1.1
+      - -cwal_compression=on
+      - -clog_min_duration_statement=500
+    volumes:
+      - database:/var/lib/postgresql
+    networks: [data]
+    shm_size: 128m
+    stop_grace_period: 1m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U erplms -d erplms"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+      start_interval: 1s
+
+  # A cache only. If it is lost, the app reads from the database again.
+  redis:
+    <<: *common
+    image: redis:7-alpine
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDISCLI_AUTH\" --maxmemory 64mb --maxmemory-policy allkeys-lru --save '' --appendonly no"]
+    networks: [data]
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backup:
+    <<: *common
+    build: ./backup
+    environment:
+      PGHOST: db
+      PGUSER: erplms
+      PGDATABASE: erplms
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      TZ: ${TZ:-Asia/Kolkata}
+      BACKUP_HOUR: ${BACKUP_HOUR:-2}
+      BACKUP_DAYS: ${BACKUP_DAYS:-7}
+      BACKUP_REMOTE: ${BACKUP_REMOTE:-}
+    volumes:
+      - backups:/backups
+      - uploads:/uploads
+    networks: [front, data]
+    healthcheck:
+      test: ["CMD", "backup", "healthy"]
+      interval: 10m
+      timeout: 30s
+      start_period: 10m
+    depends_on:
+      api: { condition: service_healthy }
+
+networks:
+  front:
+  # No way in or out of the server: the database and the cache live only here.
+  data:
+    internal: true
+
+volumes:
+  database:
+  uploads:
+  backups:
+  certificates:

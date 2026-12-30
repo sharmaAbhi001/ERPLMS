@@ -1,3 +1,4 @@
 import { defineConfig } from "vitest/config";
 
-export default defineConfig({ test: { include: ["test/**/*.test.ts"], testTimeout: 15_000, hookTimeout: 30_000 } });
+// One file at a time: some of them write to the same test school.
+export default defineConfig({ test: { fileParallelism: false, include: ["test/**/*.test.ts"], testTimeout: 15_000, hookTimeout: 30_000 } });

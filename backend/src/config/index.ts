@@ -47,17 +47,17 @@ const env = envSchema.parse({
     "postgresql://user:password@localhost:5432/erplms?schema=public",
 });
 
-const INSECURE_JWT_DEFAULTS = new Set([
-  "dev-access-secret-change-me",
-  "dev-refresh-secret-change-me",
-]);
+/** Values printed in this public code or in .env.example, so anyone can read them. */
+const KNOWN_SECRET = /change-me/i;
 
 if (env.NODE_ENV === "production") {
-  if (
-    INSECURE_JWT_DEFAULTS.has(env.JWT_ACCESS_SECRET) ||
-    INSECURE_JWT_DEFAULTS.has(env.JWT_REFRESH_SECRET)
-  ) {
-    throw new Error("JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be set to unique values in production");
+  const known = [
+    KNOWN_SECRET.test(env.JWT_ACCESS_SECRET) && "JWT_ACCESS_SECRET",
+    KNOWN_SECRET.test(env.JWT_REFRESH_SECRET) && "JWT_REFRESH_SECRET",
+    env.SUPER_ADMIN_PASSWORD === "SuperAdmin@123" && "SUPER_ADMIN_PASSWORD",
+  ].filter(Boolean);
+  if (known.length > 0) {
+    throw new Error(`Set your own value in production for: ${known.join(", ")}`);
   }
 }
 

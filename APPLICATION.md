@@ -155,6 +155,8 @@ tests:     npm test in each folder
 
 The backend tests that need data run only when `TEST_DATABASE_URL` points to a **local** PostgreSQL filled by `prisma/seed-org-test.ts`; otherwise they are skipped. `prisma/seed-demo.ts` fills a full demo school. Never point either one at the live database.
 
+**On a server:** `deploy/README.md`. The same setup is used for the shared cloud version and for a school with its own server.
+
 ## 10. Build phases
 
 | Phase | Content | State |
@@ -171,11 +173,11 @@ Nearly everything left in phases 2 to 5 needs new database tables.
 
 ## 11. Known problems
 
-- Two migration files (`20260811000000_multi_tenant_phase1` and `20260811010000_production_rbac`) start with a hidden character that makes `prisma migrate deploy` fail on an **empty** database.
-- `SUPER_ADMIN_PASSWORD` falls back to a known default if it is not set. Set it before going live.
+- `prisma migrate deploy` alone cannot build an **empty** database. Use `npx tsx prisma/prepare-db.ts` in `backend/`; the server setup does this by itself.
+- `SUPER_ADMIN_PASSWORD` falls back to a known default on a developer's PC. In production the API refuses to start with it.
 - There are two kinds of Razorpay account: the platform's own for subscriptions (Super Admin, Billing) and one per school for fees (owner, school page).
 - Razorpay has been tested only with a stand-in. Try it with test keys before taking real money. Refunds in the app do not send money back through Razorpay.
-- Uploaded files are on the server's own disk (`UPLOAD_DIR`), so they need their own backup.
+- Uploaded files are on the server's own disk (`UPLOAD_DIR`), so they need their own backup. The setup in `deploy/` includes them in the daily one.
 - Hindi covers sign in and the parent and student portals. About 40 staff, owner and Super Admin screens are English only (`ACCESSIBILITY.md`).
 - Without internet, attendance and fees can be saved only if the page is already open; the app cannot be opened from nothing.
 - A student can take a quiz as often as they like; there is no limit to set.

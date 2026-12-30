@@ -6,6 +6,27 @@ What was changed, for which feature. Newest first. Everything is on the `main` b
 
 ---
 
+## 30 December 2026: ready to run on a server
+
+**Database:** no change to any table.
+
+### One setup for the shared cloud and for a school's own server
+- **What:** the whole app starts on one server with Docker: website with automatic HTTPS, API, PostgreSQL 18, Redis and a daily backup. Only the website can be reached from outside. The steps are in `deploy/README.md`.
+- **Backups:** one a day, 7 kept, with commands to check one and to go back to one. Going back keeps the present data too. A copy to S3 can be turned on.
+- **Where:** `deploy/`, `backend/Dockerfile`, `frontend/Dockerfile`
+
+### A new, empty database can be built
+- **What:** the migrations could not build an empty database: two start with a hidden character, and many tables were once added without a migration. An empty database now gets the whole structure in one step, and later migrations run as usual. A database already in use is only given its new migrations.
+- **Where:** `backend/prisma/prepare-db.ts`, `backend/prisma/start/schema.sql`
+
+### The server refuses known passwords
+- **What:** with `NODE_ENV=production` the API does not start with the default Super Admin password or the example secrets.
+- **Where:** `backend/src/config/index.ts`
+
+### Smaller
+- Redis on a developer's PC is no longer open to the network (`docker-compose.yml`).
+- Backend tests run one file at a time, because two of them could disturb each other.
+
 ## 29 December 2026, fourth part: absence reports, weak internet, fair limits
 
 **Database:** 2 new tables, `AbsenceReport` and `IdempotencyKey` (migration `20261229200000_absence_and_safe_resend`). No existing table is altered. Added to the live database on 30 December 2026.

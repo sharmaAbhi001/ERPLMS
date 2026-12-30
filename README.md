@@ -3,6 +3,7 @@
 Monorepo for the multi-tenant ERPLMS school platform.
 
 - [APPLICATION.md](APPLICATION.md): the whole application, portal by portal and module by module
+- [deploy/README.md](deploy/README.md): put it on a server
 - [CHANGES.md](CHANGES.md): what was changed, for which feature
 - [REMAINING_FEATURES.md](REMAINING_FEATURES.md): what the PRD still asks for
 
@@ -121,9 +122,8 @@ cp .env.example .env
 # REDIS_URL=redis://127.0.0.1:6379  (leave empty to disable cache)
 npm install
 npm run prisma:generate
-npx prisma migrate deploy
-# if first time / fresh DB with checked-in migration
-npm run prisma:seed
+# builds an empty database (with the Super Admin), or adds the new migrations to one in use
+npx tsx prisma/prepare-db.ts
 npm run dev
 ```
 
